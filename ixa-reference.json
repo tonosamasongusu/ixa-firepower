@@ -191,7 +191,8 @@
     }
    }
   },
-  "seat": "image matching (NOT text extraction, NOT OCR - 2026-12-04: the OCR line is closed, nothing found that fits)"
+  "seat": "image matching (NOT text extraction, NOT OCR - 2026-12-04: the OCR line is closed, nothing found that fits)",
+  "slot_order": "Slot order is by POSITION only. The rank chip on a banner (SSS / S / A) is the skill's own rank - it is NOT the slot type, and it must never be mapped to a slot (a vessel did exactly this on 2026-12-04, reading the SSS banner at the top as the extreme slot and the A banner at the bottom as the initial skill, then building post-hoc explanations on it; one panel image settled it). Within each card panel the slots run top to bottom: initial / added 1 / added 2 / extreme. The extreme-frame banner is the purple one (normally the bottom banner). Added 1 is the upper of the two middle banners, added 2 the lower."
  },
  "flight_counting_rule": "Each card contributes only its HIGHEST flight value among its skills to the unit flight total (2026-12-04). Example: Ukita Naoie holds Madan Sosha flight 14 and Seishin Toha flight 19 - only 19 counts, the 14 is not added. Copy-type flight skills (Shinki Koron: others' total + 10; Shinki Ranryu: equal to others' total) are computed from the other cards' highest values.",
  "l_formula": {
