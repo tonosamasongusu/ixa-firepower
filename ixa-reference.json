@@ -813,12 +813,12 @@
    ]
   },
   "神羅聖域LV10": {
-   "attack_add": 1080,
+   "attack_add": 900,
    "defense_add": 1080,
    "destruction_add": 150,
    "probability_add": 40,
    "targets": "all",
-   "special": "Hado: protects the unit's skills from nullification and activation-rate-down",
+   "special": "Hado: protects the unit's skills from nullification and activation-rate-down. Extreme slot: the unit panel displays attack 1080 (x1.2 included); the base value 900 is what enters the pool.",
    "samples": [
     "skill-images/神羅聖域LV10-s1.png"
    ]
@@ -843,11 +843,11 @@
    ]
   },
   "西国ノ覇将LV10": {
-   "attack_add": 2345.31,
+   "attack_add": 1954.43,
    "flight": 5,
    "probability_add": 42,
    "targets": "spear/cavalry/cannon/instrument",
-   "special": "value varies with the unit total cost; displayed value is at unit total cost 21",
+   "special": "cost-formula value at effective COST 33 (base 30 + ((33^6)/(16^6))*25 = 1954.43). Sits in the extreme slot: the unit panel displays it x1.2 = 2345.31; the pool uses the base 1954.43. Value varies with the unit total cost.",
    "samples": [
     "skill-images/西国ノ覇将LV10-s1.png"
    ]
@@ -903,5 +903,18 @@
    "final firepower (minimum: additional-probability effects unfired) — shown below the maximum, in normal weight"
   ]
  },
- "version": "flight-trial-2026-12-04"
+ "version": "flight-trial-2026-12-04",
+ "cost_skill_formulas": {
+  "form": "value = BASE + ((COST^6)/(16^6))*25, COST = the unit's effective total cost (see note)",
+  "source": "fina's own reverse-engineered formulas (2026-12-04); not in official sources or on the web",
+  "bases": {
+   "閃裂討鬼LV10": 50,
+   "覇王征軍LV10": 25,
+   "西国ノ覇将LV10": 30,
+   "猛火ノ追撃": 45,
+   "歴然ノ妙策": "50 + term + 300"
+  },
+  "effective_cost_note": "Nobunaga unit check (2026-12-04): raw total cost 21, but Senretsu Toki (1974.43) and Hao Seigun (1949.43) both imply COST = 33.0000 exactly = 21 + 3 (Tenyo, Moriuji) + 3 (Ryufu, Terumune) + 4.5 (Shingetsu, Mego, attack part) + 0.5 x3 (Senretsu's own holder adjustment, 3 copies). Displayed values truncate the formula value to 2 decimals.",
+  "open_seat": "RESOLVED 2026-12-04 (fina): Saigoku no Hasho sits in the extreme slot - the panel display 2345.31 is the base x1.2 (1954.43 x 1.2 = 2345.316, truncated 2345.31). At COST 33 all three cost skills fit fina's formulas exactly. Standing rule re-confirmed: extreme-slot panel displays include x1.2; the pool always uses the base value."
+ }
 }
