@@ -1,4 +1,19 @@
 {
+ "aptitude_correction": {
+  "note": "Tea icons are Yunojii special-synthesis materials: one raises any one troop-class aptitude by one grade, max XXX (up to 3 per busho). The flight unit's members all carry them.",
+  "rule": "When two grades combine (e.g. a troop type spanning two aptitudes), the correction is the average of the two single-grade values. Example: Bakuro Hiya for a busho with bow X and device XXX = (1.25 + 1.40) / 2 = 1.325.",
+  "single_grade_values": {
+   "A": 1.05,
+   "B": 1.0,
+   "S": 1.1,
+   "SS": 1.15,
+   "SSS": 1.2,
+   "X": 1.25,
+   "XX": 1.3,
+   "XXX": 1.4
+  },
+  "source": "Chapter 22 correction table (shown by  2026-12-04)"
+ },
  "calculation_order": [
   "(1) Adopt the maximum flight per busho. Flight values never sum within one busho.",
   "(2) Tripling is processed BEFORE additions: the attack-side tripling skill, the defense-side tripling skill.",
@@ -8,6 +23,7 @@
   "(6) The enemy-side subtraction step, a defense skill, processed after the copy: subtract the value returned for that skill's name.",
   "(7) Flight-dependent effects: substitute into the formulas returned for those names."
  ],
+ "collation_key_format": "Canonical key = skill name + LV(TR) concatenated, e.g. Jinkyo no Ketsudan LV10 -> the Japanese name followed directly by LV10 or TRn. Both the processing seat's extracted list and this master use this exact form, so collation is a plain string match.",
  "copy_rules": [
   "Copies recompute holder-dependent terms on the COPIER's side (official rule, Chazen Ichimi explanation; added to copy processing by a maintenance - 2026-12-04). In the zero case the added seat has the form ((original value) + 0): the value is unchanged but the processing seat exists.",
   "A normal copy does NOT receive a multiplier frame (2026-12-04).",
@@ -21,541 +37,433 @@
  },
  "note": "Reference side for IXA Image Firepower Conversion (provisional). Keys are skill name + LV(TR) only. A name or LV not present here returns NO MATCHING SKILL. Blank slots are null. Values are verified data only ('s screens and the official skill lecture); unverified values are not registered.",
  "skill_master": {
-  "万界神謀": {
-   "LV10": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 800,
-    "defense_add": 800,
-    "note": "Unit-internal: busho skill activation rate +20pt, takuei additional probability +70pt. No copy; special effect does not stack within own unit. Recorded 2026-12-04 (Ieyasu).",
-    "unit_activation_rate_add_pt": 20,
-    "unit_takuei_additional_rate_add_pt": 70
-   }
+  "万界神謀LV10": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 800,
+   "defense_add": 800,
+   "note": "Unit-internal: busho skill activation rate +20pt, takuei additional probability +70pt. No copy; special effect does not stack within own unit. Recorded 2026-12-04 (Ieyasu).",
+   "unit_activation_rate_add_pt": 20,
+   "unit_takuei_additional_rate_add_pt": 70
   },
-  "仁侠ノ決断": {
-   "LV10": {
-    "attack_add": 1080,
-    "defense_add": 540,
-    "note": "Adds +15pt to the takuei probability of all skills of all busho in the army (non-copyable, army stacking cap 2). Source: 2026-12-04.",
-    "role": "support"
-   }
+  "仁侠ノ決断LV10": {
+   "attack_add": 1080,
+   "defense_add": 540,
+   "note": "Adds +15pt to the takuei probability of all skills of all busho in the army (non-copyable, army stacking cap 2). Source: 2026-12-04.",
+   "role": "support"
   },
-  "伏雷蒼樹": {
-   "TR5": {
-    "attack_add": 200,
-    "defense_add": 200,
-    "note": "Does not fire at the normal rate; fires only on the takuei roll (additional probability 150%). Hado. On firing, the takuei probability in excess of 100% (including additions applied to this skill) x 6.8% is added to its attack/defense effect. No double takuei. Recorded 2026-12-04 on Tokugawa Ieyasu (No.1288).",
-    "takuei_additional_rate_pt": 150,
-    "takuei_only": true,
-    "targets": [
-     "弓",
-     "砲",
-     "器"
-    ]
-   }
+  "伏雷蒼樹TR5": {
+   "attack_add": 200,
+   "defense_add": 200,
+   "note": "Does not fire at the normal rate; fires only on the takuei roll (additional probability 150%). Hado. On firing, the takuei probability in excess of 100% (including additions applied to this skill) x 6.8% is added to its attack/defense effect. No double takuei. Recorded 2026-12-04 on Tokugawa Ieyasu (No.1288).",
+   "takuei_additional_rate_pt": 150,
+   "takuei_only": true,
+   "targets": [
+    "弓",
+    "砲",
+    "器"
+   ]
   },
-  "八幡神ノ威光": {
-   "LV10": {
-    "copies": "the unit leader's copyable initial skill, with its normal attack/defense effects x1.25",
-    "copy_multiplier": 1.25,
-    "role": "copy_leader_initial"
-   }
+  "八幡神ノ威光LV10": {
+   "copies": "the unit leader's copyable initial skill, with its normal attack/defense effects x1.25",
+   "copy_multiplier": 1.25,
+   "role": "copy_leader_initial"
   },
-  "八界経略": {
-   "LV10": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 420,
-    "defense_add": 420,
-    "note": "Unit-internal: busho skill activation rate +15pt, takuei additional probability +50pt. No copy; special effect does not stack within own unit. Recorded 2026-12-04 (Ieyasu).",
-    "targets": [
-     "槍",
-     "弓",
-     "砲",
-     "器"
-    ],
-    "unit_activation_rate_add_pt": 15,
-    "unit_takuei_additional_rate_add_pt": 50
-   }
+  "八界経略LV10": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 420,
+   "defense_add": 420,
+   "note": "Unit-internal: busho skill activation rate +15pt, takuei additional probability +50pt. No copy; special effect does not stack within own unit. Recorded 2026-12-04 (Ieyasu).",
+   "targets": [
+    "槍",
+    "弓",
+    "砲",
+    "器"
+   ],
+   "unit_activation_rate_add_pt": 15,
+   "unit_takuei_additional_rate_add_pt": 50
   },
-  "八重垣": {
-   "LV1": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 150,
-    "defense_add": 150,
-    "note": "C skill. Unit-internal princess busho skill activation rate +1pt (special effect does not stack within the unit). Recorded 2026-12-04 on Kikuhime (No.3687) in the 2-card minimal test unit. Trainable status unconfirmed.",
-    "targets": [
-     "砲",
-     "器"
-    ]
-   }
+  "八重垣LV1": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 150,
+   "defense_add": 150,
+   "note": "C skill. Unit-internal princess busho skill activation rate +1pt (special effect does not stack within the unit). Recorded 2026-12-04 on Kikuhime (No.3687) in the 2-card minimal test unit. Trainable status unconfirmed.",
+   "targets": [
+    "砲",
+    "器"
+   ]
   },
-  "凛乎穿進": {
-   "LV10": {
-    "extreme_defense_multiplier": 2,
-    "flight_multiplier": 3,
-    "role": "tripler_defense",
-    "timing": "before additions"
-   }
+  "凛乎穿進LV10": {
+   "extreme_defense_multiplier": 2,
+   "flight_multiplier": 3,
+   "role": "tripler_defense",
+   "timing": "before additions"
   },
-  "十束ノ神域": {
-   "LV10": {
-    "attack_add": 320,
-    "protection": "protects the unit leader's skills from nullification and activation-rate-down skills",
-    "role": "support",
-    "speed_add": 70
-   }
+  "十束ノ神域LV10": {
+   "attack_add": 320,
+   "protection": "protects the unit leader's skills from nullification and activation-rate-down skills",
+   "role": "support",
+   "speed_add": 70
   },
-  "外道煉獄": {
-   "LV10": {
-    "attack_add": 134,
-    "defense_add": 134,
-    "note": "Unit busho skill activation rate +15pt (special effect does not stack within the unit). Source: 2026-12-04.",
-    "role": "support"
-   }
+  "外道煉獄LV10": {
+   "attack_add": 134,
+   "defense_add": 134,
+   "note": "Unit busho skill activation rate +15pt (special effect does not stack within the unit). Source: 2026-12-04.",
+   "role": "support"
   },
-  "夢幻神童": {
-   "LV10": {
-    "attack_add": 150,
-    "flight_base": 8,
-    "note": "Unit members' attack x2.5 and protected from attack-reduction skills (leader only, non-copyable). Source: Imagawa Yoshimoto unit screen, 2026-12-04.",
-    "role": "support"
-   }
+  "夢幻神童LV10": {
+   "attack_add": 150,
+   "flight_base": 8,
+   "note": "Unit members' attack x2.5 and protected from attack-reduction skills (leader only, non-copyable). Source: Imagawa Yoshimoto unit screen, 2026-12-04.",
+   "role": "support"
   },
-  "天啓ノ神撃": {
-   "LV10": {
-    "all_attack_add": 216,
-    "note": "In an attack battle, if this busho's HP is 100 or more, deals 5 additional damage to all busho of one random enemy unit (at most one effect per enemy unit, non-copyable). Source: 2026-12-04.",
-    "role": "attack"
-   }
+  "天啓ノ神撃LV10": {
+   "all_attack_add": 216,
+   "note": "In an attack battle, if this busho's HP is 100 or more, deals 5 additional damage to all busho of one random enemy unit (at most one effect per enemy unit, non-copyable). Source: 2026-12-04.",
+   "role": "attack"
   },
-  "天宇受売命": {
-   "LV10": {
-    "activation_rate_add_pt": 70,
-    "copies_own_initial": true,
-    "copy_multiplier": 1.25,
-    "note": "Copies the holder's own initial skill with its normal attack/defense effect x1.25. Full text supplied by  2026-12-04.",
-    "targets": [
-     "自身"
-    ]
-   }
+  "天宇受売命LV10": {
+   "activation_rate_add_pt": 70,
+   "copies_own_initial": true,
+   "copy_multiplier": 1.25,
+   "note": "Copies the holder's own initial skill with its normal attack/defense effect x1.25. Full text supplied by  2026-12-04.",
+   "targets": [
+    "自身"
+   ]
   },
-  "天翔雷神": {
-   "LV10": {
-    "activation_rate_add_pt": 50,
-    "attack_add": 45,
-    "flight_base": 14,
-    "flight_conversion_rate": 0.08,
-    "formula_steps": [
-     "flight_total = sum of the unit members' flight values in battle (highest per card)",
-     "attack_add = 45 + flight_total x 8%"
-    ],
-    "note": "Initial skill of Tachibana Muneshige (No.1231). Recorded 2026-12-04.",
-    "targets": [
-     "弓",
-     "馬",
-     "砲"
-    ]
-   }
+  "天翔雷神LV10": {
+   "activation_rate_add_pt": 50,
+   "attack_add": 45,
+   "flight_base": 14,
+   "flight_conversion_rate": 0.08,
+   "formula_steps": [
+    "flight_total = sum of the unit members' flight values in battle (highest per card)",
+    "attack_add = 45 + flight_total x 8%"
+   ],
+   "note": "Initial skill of Tachibana Muneshige (No.1231). Recorded 2026-12-04.",
+   "targets": [
+    "弓",
+    "馬",
+    "砲"
+   ]
   },
-  "天舞皆朱": {
-   "LV10": {
-    "extreme_attack_multiplier": 2,
-    "flight_multiplier": 3,
-    "role": "tripler_attack",
-    "timing": "before additions"
-   }
+  "天舞皆朱LV10": {
+   "extreme_attack_multiplier": 2,
+   "flight_multiplier": 3,
+   "role": "tripler_attack",
+   "timing": "before additions"
   },
-  "妄執ノ弓": {
-   "LV10": {
-    "activation_rate_add_pt": 40,
-    "attack_add": 530,
-    "defense_add": 530,
-    "destruction_add": 60,
-    "note": "Recorded 2026-12-04.",
-    "targets": [
-     "弓",
-     "器",
-     "鉄",
-     "焙"
-    ]
-   }
+  "妄執ノ弓LV10": {
+   "activation_rate_add_pt": 40,
+   "attack_add": 530,
+   "defense_add": 530,
+   "destruction_add": 60,
+   "note": "Recorded 2026-12-04.",
+   "targets": [
+    "弓",
+    "器",
+    "鉄",
+    "焙"
+   ]
   },
-  "布刀玉ノ策": {
-   "LV10": {
-    "attack_add": 1880,
-    "defense_add": 940,
-    "note": "Adds +20pt to the takuei probability of all skills of all busho in the army (non-copyable, army stacking cap 2). Source: 2026-12-04.",
-    "role": "support"
-   }
+  "布刀玉ノ策LV10": {
+   "attack_add": 1880,
+   "defense_add": 940,
+   "note": "Adds +20pt to the takuei probability of all skills of all busho in the army (non-copyable, army stacking cap 2). Source: 2026-12-04.",
+   "role": "support"
   },
-  "弄駒転廻": {
-   "LV10": {
-    "activation_rate_add_pt": 50,
-    "copies_leader_initial": true,
-    "note": "A takuei-copy (2026-12-04): copies the unit leader's copyable initial skill, and when its takuei fires (additional 30%), a FIXED +1100% all attack / +1100% all defense is ADDED on top of the copy - not a multiplier on the copied value. The takuei effect itself cannot be copied. Recorded 2026-12-04 on Imagawa Ujizane (No.10079). Exception (2026-12-04): when this skill is transplanted into the EXTREME slot, the takuei fixed addition changes to 1320% (1100 x 1.2) - the extreme frame applies to the takuei fixed-value seat even though the skill's own value is invariant. The takuei fixed addition scales with the holder's multiplier frames (2026-12-04): transplanted onto a x3-frame busho, the result is copy + 1100 x 3 = copy + 3300.",
-    "takuei_additional_rate_pt": 30,
-    "takuei_attack_add": 1100,
-    "takuei_attack_add_extreme_slot": 1320,
-    "takuei_defense_add": 1100,
-    "takuei_defense_add_extreme_slot": 1320
-   }
+  "弄駒転廻LV10": {
+   "activation_rate_add_pt": 50,
+   "copies_leader_initial": true,
+   "note": "A takuei-copy (2026-12-04): copies the unit leader's copyable initial skill, and when its takuei fires (additional 30%), a FIXED +1100% all attack / +1100% all defense is ADDED on top of the copy - not a multiplier on the copied value. The takuei effect itself cannot be copied. Recorded 2026-12-04 on Imagawa Ujizane (No.10079). Exception (2026-12-04): when this skill is transplanted into the EXTREME slot, the takuei fixed addition changes to 1320% (1100 x 1.2) - the extreme frame applies to the takuei fixed-value seat even though the skill's own value is invariant. The takuei fixed addition scales with the holder's multiplier frames (2026-12-04): transplanted onto a x3-frame busho, the result is copy + 1100 x 3 = copy + 3300.",
+   "takuei_additional_rate_pt": 30,
+   "takuei_attack_add": 1100,
+   "takuei_attack_add_extreme_slot": 1320,
+   "takuei_defense_add": 1100,
+   "takuei_defense_add_extreme_slot": 1320
   },
-  "影王絶技": {
-   "LV10": {
-    "attack_add": 440,
-    "note": "All targets, withdrawal. Rate +100% on both effects. On simultaneous attack, excludes this busho's cost from the unit total cost (cannot be copied; special effect does not stack inside the unit). Recorded 2026-12-04.",
-    "speed_add": 150
-   }
+  "影王絶技LV10": {
+   "attack_add": 440,
+   "note": "All targets, withdrawal. Rate +100% on both effects. On simultaneous attack, excludes this busho's cost from the unit total cost (cannot be copied; special effect does not stack inside the unit). Recorded 2026-12-04.",
+   "speed_add": 150
   },
-  "思金神ノ深謀": {
-   "LV10": {
-    "copies": "the unit leader's copyable initial skill",
-    "copy_multiplier": 1.0,
-    "role": "copy_leader_initial",
-    "takuei": "at +35% additional probability, copies with attack/defense effects x1.3"
-   }
+  "思金神ノ深謀LV10": {
+   "copies": "the unit leader's copyable initial skill",
+   "copy_multiplier": 1.0,
+   "role": "copy_leader_initial",
+   "takuei": "at +35% additional probability, copies with attack/defense effects x1.3"
   },
-  "急襲ノ刃": {
-   "LV1": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 160,
-    "note": "C skill. When commanding the target troop class: own participating unit takes no attack reduction, range +10. Recorded 2026-12-04 on Assassin (No.8010) in the minimal test unit. Trainable status unconfirmed.",
-    "speed_add": 16
-   }
+  "急襲ノ刃LV1": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 160,
+   "note": "C skill. When commanding the target troop class: own participating unit takes no attack reduction, range +10. Recorded 2026-12-04 on Assassin (No.8010) in the minimal test unit. Trainable status unconfirmed.",
+   "speed_add": 16
   },
-  "摩利支天ノ法": {
-   "LV10": {
-    "copies": "the unit leader's copyable initial skill, with its normal attack/defense effects x1.25",
-    "copy_multiplier": 1.25,
-    "role": "copy_leader_initial"
-   }
+  "摩利支天ノ法LV10": {
+   "copies": "the unit leader's copyable initial skill, with its normal attack/defense effects x1.25",
+   "copy_multiplier": 1.25,
+   "role": "copy_leader_initial"
   },
-  "星神闘覇": {
-   "LV10": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 740,
-    "flight_base": 19,
-    "note": "Full text supplied by  2026-12-04 (Ukita Naoie's added-2 slot).",
-    "speed_add": 200,
-    "trainable": true
-   }
+  "星神闘覇LV10": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 740,
+   "flight_base": 19,
+   "note": "Full text supplied by  2026-12-04 (Ukita Naoie's added-2 slot).",
+   "speed_add": 200,
+   "trainable": true
   },
-  "月詠ノ覇威": {
-   "LV10": {
-    "attack_add": 344,
-    "defense_add": 344,
-    "note": "Adds +15pt to the takuei probability of all skills of all busho in the army (non-copyable, army stacking cap 2). Source: Kuroda Kanbei, 2026-12-04.",
-    "role": "support"
-   },
-   "TR3": {
-    "attack_add": 1260,
-    "defense_add": 1260,
-    "note": "Adds +25pt to the takuei probability of all skills of all busho in the army (non-copyable, army stacking cap 2). Source: Saburo Nobunaga, 2026-12-04.",
-    "role": "support"
-   }
+  "月詠ノ覇威LV10": {
+   "attack_add": 344,
+   "defense_add": 344,
+   "note": "Adds +15pt to the takuei probability of all skills of all busho in the army (non-copyable, army stacking cap 2). Source: Kuroda Kanbei, 2026-12-04.",
+   "role": "support"
   },
-  "氷嶺不撓": {
-   "LV10": {
-    "attack_base": 50,
-    "conversion_rate": 0.16,
-    "copyable": true,
-    "flight_base": 15,
-    "formula_steps": [
-     "take the unit flight total",
-     "multiply by conversion_rate",
-     "the result is this skill's attack increase"
-    ],
-    "note": "No non-copyable marker in its text, so the leader-copy skills copy it (2026-12-04).",
-    "role": "converter"
-   },
-   "TR5": {
-    "conversion_rate": 0.2,
-    "flight_base": 15,
-    "formula_steps": [
-     "take the unit flight total",
-     "multiply by conversion_rate",
-     "the result is this skill's attack increase"
-    ],
-    "role": "converter"
-   }
+  "月詠ノ覇威TR3": {
+   "attack_add": 1260,
+   "defense_add": 1260,
+   "note": "Adds +25pt to the takuei probability of all skills of all busho in the army (non-copyable, army stacking cap 2). Source: Saburo Nobunaga, 2026-12-04.",
+   "role": "support"
   },
-  "炎統極刃": {
-   "TR2": {
-    "attack_add": 1410,
-    "note": "The holder's added and extreme skills' attack/destruction effects x2 (non-copyable). Source: Shishio Makoto, 2026-12-04.",
-    "role": "support"
-   }
+  "氷嶺不撓LV10": {
+   "attack_base": 50,
+   "conversion_rate": 0.16,
+   "copyable": true,
+   "flight_base": 15,
+   "formula_steps": [
+    "take the unit flight total",
+    "multiply by conversion_rate",
+    "the result is this skill's attack increase"
+   ],
+   "note": "No non-copyable marker in its text, so the leader-copy skills copy it (2026-12-04).",
+   "role": "converter"
   },
-  "煙霞迷霧": {
-   "LV10": {
-    "add": 4,
-    "attack_add": 110,
-    "defense_add": 110,
-    "grants_flight": false,
-    "role": "prebattle_addition",
-    "targets": "every busho in the unit who has flight, holder included"
-   }
+  "氷嶺不撓TR5": {
+   "conversion_rate": 0.2,
+   "flight_base": 15,
+   "formula_steps": [
+    "take the unit flight total",
+    "multiply by conversion_rate",
+    "the result is this skill's attack increase"
+   ],
+   "role": "converter"
   },
-  "照闇騎行": {
-   "LV10": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 648,
-    "note": "Full text supplied by  2026-12-04 (Ukita Naoie's extreme slot).",
-    "speed_add": 250,
-    "trainable": true
-   }
+  "炎統極刃TR2": {
+   "attack_add": 1410,
+   "note": "The holder's added and extreme skills' attack/destruction effects x2 (non-copyable). Source: Shishio Makoto, 2026-12-04.",
+   "role": "support"
   },
-  "特製ノ義手": {
-   "LV10": {
-    "activation_rate_add_pt": 40,
-    "attack_add": 530,
-    "fukutsu": 1,
-    "note": "Recorded 2026-12-04.",
-    "targets": [
-     "弓",
-     "馬",
-     "焙",
-     "騎"
-    ]
-   }
+  "煙霞迷霧LV10": {
+   "add": 4,
+   "attack_add": 110,
+   "defense_add": 110,
+   "grants_flight": false,
+   "role": "prebattle_addition",
+   "targets": "every busho in the unit who has flight, holder included"
   },
-  "獅子ノ炯眼": {
-   "LV10": {
-    "activation_rate_add_pt": 60,
-    "attack_add": 720,
-    "defense_add": 720,
-    "note": "Adds 3000 to the max commanded troops of the unit's other members (cannot be copied; does not stack inside the unit). Initial skill of Hojo Ujiyasu (No.1239). Recorded 2026-12-04."
-   }
+  "照闇騎行LV10": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 648,
+   "note": "Full text supplied by  2026-12-04 (Ukita Naoie's extreme slot).",
+   "speed_add": 250,
+   "trainable": true
   },
-  "獅子心覇剣": {
-   "TR3": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 3250,
-    "fukutsu": 1,
-    "note": "Haido. The holder's attack is multiplied by 2.3 and protected from busho-attack reduction (cannot be copied). Initial skill of Saber (No.10080). Recorded 2026-12-04.",
-    "own_busho_attack_multiplier": 2.3
-   }
+  "特製ノ義手LV10": {
+   "activation_rate_add_pt": 40,
+   "attack_add": 530,
+   "fukutsu": 1,
+   "note": "Recorded 2026-12-04.",
+   "targets": [
+    "弓",
+    "馬",
+    "焙",
+    "騎"
+   ]
   },
-  "破克閃剣": {
-   "LV10": {
-    "activation_rate_add_pt": 48,
-    "attack_add": 420,
-    "fukutsu": 1,
-    "note": "Extreme skill of Himura Kenshin. Recorded 2026-12-04.",
-    "targets": [
-     "槍",
-     "弓",
-     "器"
-    ]
-   }
+  "獅子ノ炯眼LV10": {
+   "activation_rate_add_pt": 60,
+   "attack_add": 720,
+   "defense_add": 720,
+   "note": "Adds 3000 to the max commanded troops of the unit's other members (cannot be copied; does not stack inside the unit). Initial skill of Hojo Ujiyasu (No.1239). Recorded 2026-12-04."
   },
-  "破界ノ轟砲": {
-   "LV10": {
-    "attack_add": 380,
-    "note": "When commanding the hou (cannon) troop class, the extreme skill's attack effect x3.5 (non-copyable). Source: Saburo Nobunaga, 2026-12-04.",
-    "role": "support"
-   }
+  "獅子心覇剣TR3": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 3250,
+   "fukutsu": 1,
+   "note": "Haido. The holder's attack is multiplied by 2.3 and protected from busho-attack reduction (cannot be copied). Initial skill of Saber (No.10080). Recorded 2026-12-04.",
+   "own_busho_attack_multiplier": 2.3
   },
-  "破軍騎行": {
-   "LV10": {
-    "attack_add": 750,
-    "note": "Extreme-frame skill: displayed values include the x1.2 extreme frame, so the base value is 900 / 1.2 = 750 (2026-12-04). Displays: 900 on Imagawa Yoshimoto (750 x 1.2); 3150 on Saburo Nobunaga (750 x 1.2 x 3.5 Hakai no Gohou frame). Fukutsu 2: on attack-battle defeat, commanded soldiers recover up to Fukutsu value x1000. Source: 2026-12-04.",
-    "role": "attack"
-   }
+  "破克閃剣LV10": {
+   "activation_rate_add_pt": 48,
+   "attack_add": 420,
+   "fukutsu": 1,
+   "note": "Extreme skill of Himura Kenshin. Recorded 2026-12-04.",
+   "targets": [
+    "槍",
+    "弓",
+    "器"
+   ]
   },
-  "神機采配": {
-   "LV10": {
-    "enemy_highest_flight_subtract": 5,
-    "own_flight_add": 4,
-    "role": "enemy_subtraction",
-    "timing": "after the copy"
-   }
+  "破界ノ轟砲LV10": {
+   "attack_add": 380,
+   "note": "When commanding the hou (cannon) troop class, the extreme skill's attack effect x3.5 (non-copyable). Source: Saburo Nobunaga, 2026-12-04.",
+   "role": "support"
   },
-  "神気乱龍": {
-   "LV10": {
-    "constant": 0,
-    "formula_steps": [
-     "sum the other three busho's processed flight"
-    ],
-    "role": "copy"
-   },
-   "TR1": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 740,
-    "defense_add": 560,
-    "flight_equals_others_sum": true,
-    "note": "Holder gains flight equal to the sum of the other unit members' flight values in battle (no +10; special effect cannot be copied). Initial skill of Uesugi Kenshin No.1238. Recorded 2026-12-04."
-   }
+  "破軍騎行LV10": {
+   "attack_add": 750,
+   "note": "Extreme-frame skill: displayed values include the x1.2 extreme frame, so the base value is 900 / 1.2 = 750 (2026-12-04). Displays: 900 on Imagawa Yoshimoto (750 x 1.2); 3150 on Saburo Nobunaga (750 x 1.2 x 3.5 Hakai no Gohou frame). Fukutsu 2: on attack-battle defeat, commanded soldiers recover up to Fukutsu value x1000. Source: 2026-12-04.",
+   "role": "attack"
   },
-  "神気煌龍": {
-   "LV10": {
-    "attack_add": 970,
-    "constant": 10,
-    "defense_add": 970,
-    "formula_steps": [
-     "sum the other three busho's processed flight",
-     "add the constant"
-    ],
-    "role": "copy"
-   }
+  "神機采配LV10": {
+   "enemy_highest_flight_subtract": 5,
+   "own_flight_add": 4,
+   "role": "enemy_subtraction",
+   "timing": "after the copy"
   },
-  "神農医方": {
-   "LV10": {
-    "add": 7,
-    "condition": "attack battle, when its additional-probability effect fires",
-    "role": "inbattle_addition",
-    "targets": "the other three busho"
-   }
+  "神気乱龍LV10": {
+   "constant": 0,
+   "formula_steps": [
+    "sum the other three busho's processed flight"
+   ],
+   "role": "copy"
   },
-  "絡繰傀儡": {
-   "LV10": {
-    "attack_add": 92,
-    "note": "On a joint attack by this unit, excludes this busho's cost (up to 4) from the unit total cost (non-copyable; special effect does not stack within the unit). Source: 2026-12-04.",
-    "role": "attack"
-   }
+  "神気乱龍TR1": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 740,
+   "defense_add": 560,
+   "flight_equals_others_sum": true,
+   "note": "Holder gains flight equal to the sum of the other unit members' flight values in battle (no +10; special effect cannot be copied). Initial skill of Uesugi Kenshin No.1238. Recorded 2026-12-04."
   },
-  "義陣絶刀": {
-   "LV10": {
-    "attack_add": 2016,
-    "defense_add": 1008,
-    "flight_base": 17,
-    "role": "flight_source"
-   }
+  "神気煌龍LV10": {
+   "attack_add": 970,
+   "constant": 10,
+   "defense_add": 970,
+   "formula_steps": [
+    "sum the other three busho's processed flight",
+    "add the constant"
+   ],
+   "role": "copy"
   },
-  "至天ノ御剣": {
-   "LV10": {
-    "activation_rate_add_pt": 70,
-    "copies_own_initial": true,
-    "note": "Copies the holder's own initial skill. Takuei (additional 30%): copies the normal attack/defense effect at x1.3. Recorded 2026-12-04 (Ieyasu).",
-    "takuei_additional_rate_pt": 30,
-    "takuei_copy_multiplier": 1.3
-   }
+  "神農医方LV10": {
+   "add": 7,
+   "condition": "attack battle, when its additional-probability effect fires",
+   "role": "inbattle_addition",
+   "targets": "the other three busho"
   },
-  "茶禅一味": {
-   "LV10": {
-    "defense_add": 1200,
-    "defense_per_tea_icon": 15,
-    "note": "When held as the initial skill, up to 30 tea icons can be granted to the holder (beyond the usual 3-synthesis cap); defense effect = 1200% + 15% x the holder's tea-icon count. OFFICIAL RULE (explanation page shown by  2026-12-04): when this skill is copied by a copy skill, the variable term is recomputed with the COPIER's own icon count, not the original holder's (original 30 icons -> 1650%; a copier with 3 icons -> 1245%). Copies recompute holder-dependent terms on the copier's side.",
-    "tea_icon_max": 30
-   }
+  "絡繰傀儡LV10": {
+   "attack_add": 92,
+   "note": "On a joint attack by this unit, excludes this busho's cost (up to 4) from the unit total cost (non-copyable; special effect does not stack within the unit). Source: 2026-12-04.",
+   "role": "attack"
   },
-  "虚松籟": {
-   "LV10": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 250,
-    "defense_add": 250,
-    "note": "Adds (busho attack + busho defense) / 100 of each unit member to their heihou value (heihou addition capped at 3000; special effect does not stack inside the unit). Recorded 2026-12-04."
-   }
+  "義陣絶刀LV10": {
+   "attack_add": 2016,
+   "defense_add": 1008,
+   "flight_base": 17,
+   "role": "flight_source"
   },
-  "謀神ノ経略": {
-   "LV10": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 520,
-    "defense_add": 520,
-    "note": "Unit-internal: takuei additional probability of ALL skills of unit busho +50pt. No copy; special effect does not stack within own unit. Recorded 2026-12-04 on Mori Motonari (No.1293).",
-    "trainable": true,
-    "unit_all_skills_takuei_additional_rate_add_pt": 50
-   }
+  "至天ノ御剣LV10": {
+   "activation_rate_add_pt": 70,
+   "copies_own_initial": true,
+   "note": "Copies the holder's own initial skill. Takuei (additional 30%): copies the normal attack/defense effect at x1.3. Recorded 2026-12-04 (Ieyasu).",
+   "takuei_additional_rate_pt": 30,
+   "takuei_copy_multiplier": 1.3
   },
-  "赤焔ノ絆": {
-   "LV10": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 440,
-    "note": "Enables self-joint with up to 4 units including the holder's unit; own-army units return in 5 minutes when return time exceeds 5 minutes (special effect cannot be copied; does not stack). Recorded 2026-12-04."
-   }
+  "茶禅一味LV10": {
+   "defense_add": 1200,
+   "defense_per_tea_icon": 15,
+   "note": "When held as the initial skill, up to 30 tea icons can be granted to the holder (beyond the usual 3-synthesis cap); defense effect = 1200% + 15% x the holder's tea-icon count. OFFICIAL RULE (explanation page shown by  2026-12-04): when this skill is copied by a copy skill, the variable term is recomputed with the COPIER's own icon count, not the original holder's (original 30 icons -> 1650%; a copier with 3 icons -> 1245%). Copies recompute holder-dependent terms on the copier's side.",
+   "tea_icon_max": 30
   },
-  "銀狼ノ牙": {
-   "LV10": {
-    "attack_add": 624,
-    "attack_rate_add_pt": 46,
-    "note": "Extreme skill of Saber. Recorded 2026-12-04.",
-    "speed_add": 100,
-    "speed_rate_add_pt": 100
-   }
+  "虚松籟LV10": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 250,
+   "defense_add": 250,
+   "note": "Adds (busho attack + busho defense) / 100 of each unit member to their heihou value (heihou addition capped at 3000; special effect does not stack inside the unit). Recorded 2026-12-04."
   },
-  "開闢ノ逆鉾": {
-   "LV10": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 254,
-    "note": "Takuei (additional 30%): on attack battle, own unit's soldier damage -15% (unit stacking cap 2, no copy). Recorded 2026-12-04 on Uesugi Kenshin No.1238.",
-    "takuei_additional_rate_pt": 30
-   }
+  "謀神ノ経略LV10": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 520,
+   "defense_add": 520,
+   "note": "Unit-internal: takuei additional probability of ALL skills of unit busho +50pt. No copy; special effect does not stack within own unit. Recorded 2026-12-04 on Mori Motonari (No.1293).",
+   "trainable": true,
+   "unit_all_skills_takuei_additional_rate_add_pt": 50
   },
-  "雄武英略": {
-   "TR2": {
-    "attack_add": 1500,
-    "note": "Fukutsu 2. On a joint attack by this unit, excludes this busho's cost (up to 4) from the unit total cost (non-copyable). Source: 2026-12-04.",
-    "role": "attack"
-   }
+  "赤焔ノ絆LV10": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 440,
+   "note": "Enables self-joint with up to 4 units including the holder's unit; own-army units return in 5 minutes when return time exceeds 5 minutes (special effect cannot be copied; does not stack). Recorded 2026-12-04."
   },
-  "風狂幻術": {
-   "LV10": {
-    "activation_rate_add_pt": 53,
-    "copies_leader_initial": true,
-    "copy_multiplier": 1.0,
-    "note": "Copies the unit leader's initial skill (battle skills only). Extreme slot of Uesugi Kenshin No.1238. Recorded 2026-12-04."
-   }
+  "銀狼ノ牙LV10": {
+   "attack_add": 624,
+   "attack_rate_add_pt": 46,
+   "note": "Extreme skill of Saber. Recorded 2026-12-04.",
+   "speed_add": 100,
+   "speed_rate_add_pt": 100
   },
-  "飛天ノ閃剣": {
-   "TR5": {
-    "activation_rate_add_pt": 100,
-    "attack_add": 1450,
-    "note": "Leader-only special effects. Unit members' busho attack x3 and protected from busho-attack reduction. Takuei (additional 120%, no double takuei, cannot be copied): gain flight 20 in attack battles. Initial skill of Himura Kenshin (No.10052). Recorded 2026-12-04.",
-    "takuei_additional_rate_pt": 120,
-    "takuei_flight_gain": 20,
-    "unit_busho_attack_multiplier": 3
-   }
+  "開闢ノ逆鉾LV10": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 254,
+   "note": "Takuei (additional 30%): on attack battle, own unit's soldier damage -15% (unit stacking cap 2, no copy). Recorded 2026-12-04 on Uesugi Kenshin No.1238.",
+   "takuei_additional_rate_pt": 30
   },
-  "飛媛舞刀": {
-   "LV10": {
-    "defense_add": 1752,
-    "defense_clause": "when it fires as the holder's initial skill in a defense battle, its flight is treated as 50 before processing",
-    "flight_base": 20,
-    "role": "flight_source"
-   }
+  "雄武英略TR2": {
+   "attack_add": 1500,
+   "note": "Fukutsu 2. On a joint attack by this unit, excludes this busho's cost (up to 4) from the unit total cost (non-copyable). Source: 2026-12-04.",
+   "role": "attack"
   },
-  "魔弾奏者": {
-   "LV10": {
-    "activation_rate_add_pt": 64,
-    "attack_add": 50,
-    "flight_base": 14,
-    "flight_conversion_rate": 0.09,
-    "formula_steps": [
-     "flight_total = sum of the unit members' flight values in battle",
-     "attack_add = 50 + flight_total x 9%"
-    ],
-    "note": "Initial skill of Ukita Naoie (No.1256). On Tachibana Muneshige's EXTREME slot (2026-12-04) it displays attack 60 and conversion x10.8% = base 50 / x9% x 1.2 extreme frame included, the same display rule as Hagun Kikou.",
-    "targets": [
-     "槍",
-     "弓",
-     "砲",
-     "器"
-    ]
-   }
+  "風狂幻術LV10": {
+   "activation_rate_add_pt": 53,
+   "copies_leader_initial": true,
+   "copy_multiplier": 1.0,
+   "note": "Copies the unit leader's initial skill (battle skills only). Extreme slot of Uesugi Kenshin No.1238. Recorded 2026-12-04."
   },
-  "黒飛燕剣": {
-   "LV10": {
-    "copies": "the unit leader's copyable initial skill",
-    "copy_multiplier": 1.0,
-    "flight_base": 8,
-    "role": "copy_leader_initial",
-    "takuei": "at +50% additional probability, copies with attack/defense effects x1.2"
-   }
+  "飛天ノ閃剣TR5": {
+   "activation_rate_add_pt": 100,
+   "attack_add": 1450,
+   "note": "Leader-only special effects. Unit members' busho attack x3 and protected from busho-attack reduction. Takuei (additional 120%, no double takuei, cannot be copied): gain flight 20 in attack battles. Initial skill of Himura Kenshin (No.10052). Recorded 2026-12-04.",
+   "takuei_additional_rate_pt": 120,
+   "takuei_flight_gain": 20,
+   "unit_busho_attack_multiplier": 3
   },
-  "鼎不死巴": {
-   "TR1": {
-    "attack_add": 380,
-    "defense_add": 380,
-    "note": "Unit busho skill activation rate +12pt, takuei additional probability +42pt (non-copyable; special effect does not stack within the unit). Source: Kuroda Kanbei, 2026-12-04.",
-    "role": "support"
-   }
+  "飛媛舞刀LV10": {
+   "defense_add": 1752,
+   "defense_clause": "when it fires as the holder's initial skill in a defense battle, its flight is treated as 50 before processing",
+   "flight_base": 20,
+   "role": "flight_source"
   },
-  "龍驤虎躍": {
-   "LV10": {
-    "attack_add": 810,
-    "defense_add": 810,
-    "note": "Unit consumption cost -1 (special effect non-copyable). Source: 2026-12-04.",
-    "role": "support"
-   }
+  "魔弾奏者LV10": {
+   "activation_rate_add_pt": 64,
+   "attack_add": 50,
+   "flight_base": 14,
+   "flight_conversion_rate": 0.09,
+   "formula_steps": [
+    "flight_total = sum of the unit members' flight values in battle",
+    "attack_add = 50 + flight_total x 9%"
+   ],
+   "note": "Initial skill of Ukita Naoie (No.1256). On Tachibana Muneshige's EXTREME slot (2026-12-04) it displays attack 60 and conversion x10.8% = base 50 / x9% x 1.2 extreme frame included, the same display rule as Hagun Kikou.",
+   "targets": [
+    "槍",
+    "弓",
+    "砲",
+    "器"
+   ]
+  },
+  "黒飛燕剣LV10": {
+   "copies": "the unit leader's copyable initial skill",
+   "copy_multiplier": 1.0,
+   "flight_base": 8,
+   "role": "copy_leader_initial",
+   "takuei": "at +50% additional probability, copies with attack/defense effects x1.2"
+  },
+  "鼎不死巴TR1": {
+   "attack_add": 380,
+   "defense_add": 380,
+   "note": "Unit busho skill activation rate +12pt, takuei additional probability +42pt (non-copyable; special effect does not stack within the unit). Source: Kuroda Kanbei, 2026-12-04.",
+   "role": "support"
+  },
+  "龍驤虎躍LV10": {
+   "attack_add": 810,
+   "defense_add": 810,
+   "note": "Unit consumption cost -1 (special effect non-copyable). Source: 2026-12-04.",
+   "role": "support"
   }
  },
  "slide_template": {
