@@ -12,7 +12,7 @@
    "XX": 1.3,
    "XXX": 1.4
   },
-  "source": "Chapter 22 correction table (shown by  2026-12-04)"
+  "source": "Chapter 22 correction table (shown by fina 2026-12-04)"
  },
  "calculation_order": [
   "(1) Adopt the maximum flight per busho. Flight values never sum within one busho.",
@@ -82,10 +82,10 @@
   ]
  },
  "copy_rules": [
-  "Copies recompute holder-dependent terms on the COPIER's side (official rule, Chazen Ichimi explanation; added to copy processing by a maintenance - 2026-12-04). In the zero case the added seat has the form ((original value) + 0): the value is unchanged but the processing seat exists.",
-  "A normal copy does NOT receive a multiplier frame (2026-12-04).",
+  "Copies recompute holder-dependent terms on the COPIER's side (official rule, Chazen Ichimi explanation; added to copy processing by a maintenance - fina, 2026-12-04). In the zero case the added seat has the form ((original value) + 0): the value is unchanged but the processing seat exists.",
+  "A normal copy does NOT receive a multiplier frame (fina, 2026-12-04).",
   "Takuei-copy form (Rokyo Ten'e): on takuei, a FIXED value is added on top of the copy instead of a multiplier.",
-  "A skill's value is invariant: it does not change in the extreme slot or when copied (2026-12-04). Extreme-slot panels display the value with the x1.2 frame included (e.g. Hagun Kikou 900 = base 750 x 1.2), but the skill's own value is the base value."
+  "A skill's value is invariant: it does not change in the extreme slot or when copied (fina, 2026-12-04). Extreme-slot panels display the value with the x1.2 frame included (e.g. Hagun Kikou 900 = base 750 x 1.2), but the skill's own value is the base value."
  ],
  "extraction_standard": {
   "image_quality_caution": "User-side images may be coarse, compressed, or low-resolution. The three reference grades exist for this. A patch that matches no reference at any grade is reported (misread report rule), never guessed",
@@ -97,7 +97,7 @@
    "stage 2 - length and shape: the name's character count and outline silhouette narrow the range further; length and shape survive even where individual characters blur",
    "stage 3 - patch match: the remaining few candidates are matched as banner images against the reference patches (three grades)",
    "stage 4 - similar pairs only: flagged pairs are discriminated on the differing character's sub-patch",
-   "design delegated to Moka (2026-12-04): the funnel details are Moka's seat; patches are cut to include the rank chip and the full banner length so stages 1-2 work"
+   "design delegated to Moka (fina, 2026-12-04): the funnel details are Moka's seat; patches are cut to include the rank chip and the full banner length so stages 1-2 work"
   ],
   "matching_tools": {
    "chosen": [
@@ -133,10 +133,10 @@
     },
     {
      "method": "OCR (any)",
-     "why": "closed by  2026-12-04 - the reading seat itself is removed"
+     "why": "closed by fina 2026-12-04 - the reading seat itself is removed"
     }
    ],
-   "note": "standard methods surveyed 2026-12-04 (: choose the good tools for image comparison; selection is Moka's seat). The vessel-side visual match in a chat AI remains the user-facing route; these programmatic methods serve the reference-side verification and any checker seat."
+   "note": "standard methods surveyed 2026-12-04 (fina: choose the good tools for image comparison; selection is Moka's seat). The vessel-side visual match in a chat AI remains the user-facing route; these programmatic methods serve the reference-side verification and any checker seat."
   },
   "reference_images": "each skill entry carries reference images of its skill-name banner, cropped from real unit screens, in three coarseness grades: g1 = PC PNG (clean), g2 = smartphone JPG (medium), g3 = PC JPG (coarse). A user image of any grade should find a same-grade reference to match",
   "residual_seat": "similar-name pairs (one character different, e.g. the 天焉破山 / 天甲破山 shape) produce near-identical banner images. Such pairs are flagged in the master, and their discrimination is made on the differing character's sub-patch only",
@@ -192,17 +192,17 @@
     }
    }
   },
-  "seat": "image matching (NOT text extraction, NOT OCR - 2026-12-04: the OCR line is closed, nothing found that fits)",
+  "seat": "image matching (NOT text extraction, NOT OCR - fina, 2026-12-04: the OCR line is closed, nothing found that fits)",
   "slot_order": "Slot order is by POSITION only. The rank chip on a banner (SSS / S / A) is the skill's own rank - it is NOT the slot type, and it must never be mapped to a slot (a vessel did exactly this on 2026-12-04, reading the SSS banner at the top as the extreme slot and the A banner at the bottom as the initial skill, then building post-hoc explanations on it; one panel image settled it). Within each card panel the slots run top to bottom: initial / added 1 / added 2 / extreme. The extreme-frame banner is the purple one (normally the bottom banner). Added 1 is the upper of the two middle banners, added 2 the lower.",
   "three_samples": "Each skill carries TWO sample images of its name banner (skill-images/, suffix -s1/-s2), THREE at most: independent renderings of the same banner (different screens, devices or magnifications). A new rendering is added, never swapped in for an old one - but the set stops at three: past that, more samples are weight, not strength. The reading side takes the consensus across samples: the character form common to all samples is the banner's true form; a reading that appears against only one sample is a completion slip, not evidence. One sample forces the reader to complete from a single impression - the observed misreads (2026-12-04) were all single-impression completions. A missing seat is stated as missing, never filled from another skill. Sample set composition: one STANDARD rendering (PC unit screen), one ZOOM rendering (magnified screen), one SMARTPHONE rendering - the three grades a banner actually appears in; the flight unit's set follows the same composition (its zoom seat is still partial)."
  },
- "flight_counting_rule": "Each card contributes only its HIGHEST flight value among its skills to the unit flight total (2026-12-04). Example: Ukita Naoie holds Madan Sosha flight 14 and Seishin Toha flight 19 - only 19 counts, the 14 is not added. Copy-type flight skills (Shinki Koron: others' total + 10; Shinki Ranryu: equal to others' total) are computed from the other cards' highest values.",
- "l_formula": {
+ "final_formula": {
   "flight_conversion": "unit_flight_total x conversion_rate of the converter skill (looked up by its name + LV)",
   "rule": "The sequential processing is strictly defined and is never changed. Substitute the returned values; when no blank remains, only the arithmetic operations are executed, in the written order."
  },
- "misread_report_rule": "If an extracted key does not match the reference, the processing seat must first PRINT a misread report (the key exactly as read, marked NO MATCH) BEFORE re-examining the image. The corrected key is then printed next to the reported one (before -> after). A correction never overwrites a reading silently - the error is recorded before it disappears (2026-12-04).",
- "note": "Reference side for IXA Image Firepower Conversion (provisional). Keys are skill name + LV(TR) only. A name or LV not present here returns NO MATCHING SKILL. Blank slots are null. Values are verified data only ('s screens and the official skill lecture); unverified values are not registered.",
+ "flight_counting_rule": "Each card contributes only its HIGHEST flight value among its skills to the unit flight total (fina, 2026-12-04). Example: Ukita Naoie holds Madan Sosha flight 14 and Seishin Toha flight 19 - only 19 counts, the 14 is not added. Copy-type flight skills (Shinki Koron: others' total + 10; Shinki Ranryu: equal to others' total) are computed from the other cards' highest values.",
+ "misread_report_rule": "If an extracted key does not match the reference, the processing seat must first PRINT a misread report (the key exactly as read, marked NO MATCH) BEFORE re-examining the image. The corrected key is then printed next to the reported one (before -> after). A correction never overwrites a reading silently - the error is recorded before it disappears (fina, 2026-12-04).",
+ "note": "Reference side for IXA Image Firepower Conversion (provisional). Keys are skill name + LV(TR) only. A name or LV not present here returns NO MATCHING SKILL. Blank slots are null. Values are verified data only (fina's screens and the official skill lecture); unverified values are not registered.",
  "package_rule": {
   "decided": "2026-12-04",
   "rule": "The output formats (text format and slide template) are embedded IN THE PROMPT itself and handed over with it - the forms are fixed in advance, small and unchanging, so they ride in the prompt rather than being fetched per run; this removes the stop-and-fetch round trip (Claude stopped on 2026-12-04 when the format was only named by file). The master remains the origin of both forms; the prompt carries a copy generated from the master. Growing data (skill values, reference images) stays in the reference and is answered per query - only the fixed forms are embedded."
@@ -216,7 +216,7 @@
    "activation_rate_add_pt": 100,
    "attack_add": 800,
    "defense_add": 800,
-   "note": "Unit-internal: busho skill activation rate +20pt, takuei additional probability +70pt. No copy; special effect does not stack within own unit. Shown by  2026-12-04 (Ieyasu).",
+   "note": "Unit-internal: busho skill activation rate +20pt, takuei additional probability +70pt. No copy; special effect does not stack within own unit. Shown by fina 2026-12-04 (Ieyasu).",
    "unit_activation_rate_add_pt": 20,
    "unit_takuei_additional_rate_add_pt": 70
   },
@@ -234,7 +234,7 @@
   "伏雷蒼樹TR5": {
    "attack_add": 200,
    "defense_add": 200,
-   "note": "Does not fire at the normal rate; fires only on the takuei roll (additional probability 150%). Hado. On firing, the takuei probability in excess of 100% (including additions applied to this skill) x 6.8% is added to its attack/defense effect. No double takuei. Shown by  2026-12-04 on Tokugawa Ieyasu (No.1288).",
+   "note": "Does not fire at the normal rate; fires only on the takuei roll (additional probability 150%). Hado. On firing, the takuei probability in excess of 100% (including additions applied to this skill) x 6.8% is added to its attack/defense effect. No double takuei. Shown by fina 2026-12-04 on Tokugawa Ieyasu (No.1288).",
    "takuei_additional_rate_pt": 150,
    "takuei_only": true,
    "targets": [
@@ -256,7 +256,7 @@
    "activation_rate_add_pt": 100,
    "attack_add": 420,
    "defense_add": 420,
-   "note": "Unit-internal: busho skill activation rate +15pt, takuei additional probability +50pt. No copy; special effect does not stack within own unit. Shown by  2026-12-04 (Ieyasu).",
+   "note": "Unit-internal: busho skill activation rate +15pt, takuei additional probability +50pt. No copy; special effect does not stack within own unit. Shown by fina 2026-12-04 (Ieyasu).",
    "targets": [
     "槍",
     "弓",
@@ -270,7 +270,7 @@
    "activation_rate_add_pt": 100,
    "attack_add": 150,
    "defense_add": 150,
-   "note": "C skill. Unit-internal princess busho skill activation rate +1pt (special effect does not stack within the unit). Shown by  2026-12-04 on Kikuhime (No.3687) in the 2-card minimal test unit. Trainable status unconfirmed.",
+   "note": "C skill. Unit-internal princess busho skill activation rate +1pt (special effect does not stack within the unit). Shown by fina 2026-12-04 on Kikuhime (No.3687) in the 2-card minimal test unit. Trainable status unconfirmed.",
    "targets": [
     "砲",
     "器"
@@ -293,7 +293,8 @@
    "role": "support",
    "samples": [
     "skill-images/十束ノ神域LV10-s1.png",
-    "skill-images/十束ノ神域LV10-s2.png"
+    "skill-images/十束ノ神域LV10-s2.png",
+    "skill-images/十束ノ神域LV10-s3.png"
    ],
    "speed_add": 70
   },
@@ -318,7 +319,7 @@
    "activation_rate_add_pt": 70,
    "copies_own_initial": true,
    "copy_multiplier": 1.25,
-   "note": "Copies the holder's own initial skill with its normal attack/defense effect x1.25. Full text supplied by  2026-12-04.",
+   "note": "Copies the holder's own initial skill with its normal attack/defense effect x1.25. Full text supplied by fina 2026-12-04.",
    "targets": [
     "自身"
    ]
@@ -332,7 +333,7 @@
     "flight_total = sum of the unit members' flight values in battle (highest per card)",
     "attack_add = 45 + flight_total x 8%"
    ],
-   "note": "Initial skill of Tachibana Muneshige (No.1231). Shown by  2026-12-04.",
+   "note": "Initial skill of Tachibana Muneshige (No.1231). Shown by fina 2026-12-04.",
    "targets": [
     "弓",
     "馬",
@@ -355,7 +356,7 @@
    "attack_add": 530,
    "defense_add": 530,
    "destruction_add": 60,
-   "note": "Shown by  2026-12-04.",
+   "note": "Shown by fina 2026-12-04.",
    "samples": [
     "skill-images/妄執ノ弓LV10-s1.png",
     "skill-images/妄執ノ弓LV10-s2.png",
@@ -382,7 +383,7 @@
   "弄駒転廻LV10": {
    "activation_rate_add_pt": 50,
    "copies_leader_initial": true,
-   "note": "A takuei-copy ('s classification, 2026-12-04): copies the unit leader's copyable initial skill, and when its takuei fires (additional 30%), a FIXED +1100% all attack / +1100% all defense is ADDED on top of the copy - not a multiplier on the copied value. The takuei effect itself cannot be copied. Shown by  2026-12-04 on Imagawa Ujizane (No.10079). Exception (2026-12-04): when this skill is transplanted into the EXTREME slot, the takuei fixed addition changes to 1320% (1100 x 1.2) - the extreme frame applies to the takuei fixed-value seat even though the skill's own value is invariant. The takuei fixed addition scales with the holder's multiplier frames (2026-12-04): transplanted onto a x3-frame busho, the result is copy + 1100 x 3 = copy + 3300.",
+   "note": "A takuei-copy (fina's classification, 2026-12-04): copies the unit leader's copyable initial skill, and when its takuei fires (additional 30%), a FIXED +1100% all attack / +1100% all defense is ADDED on top of the copy - not a multiplier on the copied value. The takuei effect itself cannot be copied. Shown by fina 2026-12-04 on Imagawa Ujizane (No.10079). Exception (fina, 2026-12-04): when this skill is transplanted into the EXTREME slot, the takuei fixed addition changes to 1320% (1100 x 1.2) - the extreme frame applies to the takuei fixed-value seat even though the skill's own value is invariant. The takuei fixed addition scales with the holder's multiplier frames (fina, 2026-12-04): transplanted onto a x3-frame busho, the result is copy + 1100 x 3 = copy + 3300.",
    "takuei_additional_rate_pt": 30,
    "takuei_attack_add": 1100,
    "takuei_attack_add_extreme_slot": 1320,
@@ -391,7 +392,7 @@
   },
   "影王絶技LV10": {
    "attack_add": 440,
-   "note": "All targets, withdrawal. Rate +100% on both effects. On simultaneous attack, excludes this busho's cost from the unit total cost (cannot be copied; special effect does not stack inside the unit). Shown by  2026-12-04.",
+   "note": "All targets, withdrawal. Rate +100% on both effects. On simultaneous attack, excludes this busho's cost from the unit total cost (cannot be copied; special effect does not stack inside the unit). Shown by fina 2026-12-04.",
    "samples": [
     "skill-images/影王絶技LV10-s1.png",
     "skill-images/影王絶技LV10-s2.png",
@@ -413,7 +414,7 @@
   "急襲ノ刃LV1": {
    "activation_rate_add_pt": 100,
    "attack_add": 160,
-   "note": "C skill. When commanding the target troop class: own participating unit takes no attack reduction, range +10. Shown by  2026-12-04 on Assassin (No.8010) in the minimal test unit. Trainable status unconfirmed.",
+   "note": "C skill. When commanding the target troop class: own participating unit takes no attack reduction, range +10. Shown by fina 2026-12-04 on Assassin (No.8010) in the minimal test unit. Trainable status unconfirmed.",
    "speed_add": 16
   },
   "摩利支天ノ法LV10": {
@@ -429,7 +430,7 @@
    "activation_rate_add_pt": 100,
    "attack_add": 740,
    "flight_base": 19,
-   "note": "Full text supplied by  2026-12-04 (Ukita Naoie's added-2 slot).",
+   "note": "Full text supplied by fina 2026-12-04 (Ukita Naoie's added-2 slot).",
    "speed_add": 200,
    "trainable": true
   },
@@ -455,7 +456,7 @@
     "multiply by conversion_rate",
     "the result is this skill's attack increase"
    ],
-   "note": "No non-copyable marker in its text, so the leader-copy skills copy it (2026-12-04).",
+   "note": "No non-copyable marker in its text, so the leader-copy skills copy it (fina, 2026-12-04).",
    "role": "converter",
    "samples": [
     "skill-images/氷嶺不撓LV10-s1.png",
@@ -498,7 +499,7 @@
   "照闇騎行LV10": {
    "activation_rate_add_pt": 100,
    "attack_add": 648,
-   "note": "Full text supplied by  2026-12-04 (Ukita Naoie's extreme slot).",
+   "note": "Full text supplied by fina 2026-12-04 (Ukita Naoie's extreme slot).",
    "speed_add": 250,
    "trainable": true
   },
@@ -506,7 +507,7 @@
    "activation_rate_add_pt": 40,
    "attack_add": 530,
    "fukutsu": 1,
-   "note": "Shown by  2026-12-04.",
+   "note": "Shown by fina 2026-12-04.",
    "samples": [
     "skill-images/特製ノ義手LV10-s1.png",
     "skill-images/特製ノ義手LV10-s2.png",
@@ -523,7 +524,7 @@
    "activation_rate_add_pt": 60,
    "attack_add": 720,
    "defense_add": 720,
-   "note": "Adds 3000 to the max commanded troops of the unit's other members (cannot be copied; does not stack inside the unit). Initial skill of Hojo Ujiyasu (No.1239). Shown by  2026-12-04.",
+   "note": "Adds 3000 to the max commanded troops of the unit's other members (cannot be copied; does not stack inside the unit). Initial skill of Hojo Ujiyasu (No.1239). Shown by fina 2026-12-04.",
    "samples": [
     "skill-images/獅子ノ炯眼LV10-s1.png",
     "skill-images/獅子ノ炯眼LV10-s2.png",
@@ -534,7 +535,7 @@
    "activation_rate_add_pt": 100,
    "attack_add": 3250,
    "fukutsu": 1,
-   "note": "Haido. The holder's attack is multiplied by 2.3 and protected from busho-attack reduction (cannot be copied). Initial skill of Saber (No.10080). Shown by  2026-12-04.",
+   "note": "Haido. The holder's attack is multiplied by 2.3 and protected from busho-attack reduction (cannot be copied). Initial skill of Saber (No.10080). Shown by fina 2026-12-04.",
    "own_busho_attack_multiplier": 2.3,
    "samples": [
     "skill-images/獅子心覇剣TR3-s1.png",
@@ -546,7 +547,7 @@
    "activation_rate_add_pt": 48,
    "attack_add": 420,
    "fukutsu": 1,
-   "note": "Extreme skill of Himura Kenshin. RULING (2026-12-04): it does NOT activate when the holder commands Bakuro Hiya troops. Bakuro Hiya's real troop class is cannon (ho); the merged 'weapon' display row shows device and cannon together, but skill gates use the real class - cannon is not among this skill's target classes (spear/bow/device), so its 420 does not enter the pool. Measured on the Kenshin unit: pool without it (15,826) matched the measured 672,100,000 exactly. The departure list shows its activation RATE at 100%, but the class gate is a separate condition.",
+   "note": "Extreme skill of Himura Kenshin. RULING (fina, 2026-12-04): it does NOT activate when the holder commands Bakuro Hiya troops. Bakuro Hiya's real troop class is cannon (ho); the merged 'weapon' display row shows device and cannon together, but skill gates use the real class - cannon is not among this skill's target classes (spear/bow/device), so its 420 does not enter the pool. Measured on the Kenshin unit: pool without it (15,826) matched the measured 672,100,000 exactly. The departure list shows its activation RATE at 100%, but the class gate is a separate condition.",
    "samples": [
     "skill-images/破克閃剣LV10-s1.png",
     "skill-images/破克閃剣LV10-s2.png",
@@ -565,7 +566,7 @@
   },
   "破軍騎行LV10": {
    "attack_add": 750,
-   "note": "Extreme-frame skill: displayed values include the x1.2 extreme frame, so the base value is 900 / 1.2 = 750 (2026-12-04). Displays: 900 on Imagawa Yoshimoto (750 x 1.2); 3150 on Saburo Nobunaga (750 x 1.2 x 3.5 Hakai no Gohou frame). Fukutsu 2: on attack-battle defeat, commanded soldiers recover up to Fukutsu value x1000. Source: 2026-12-04.",
+   "note": "Extreme-frame skill: displayed values include the x1.2 extreme frame, so the base value is 900 / 1.2 = 750 (fina, 2026-12-04). Displays: 900 on Imagawa Yoshimoto (750 x 1.2); 3150 on Saburo Nobunaga (750 x 1.2 x 3.5 Hakai no Gohou frame). Fukutsu 2: on attack-battle defeat, commanded soldiers recover up to Fukutsu value x1000. Source: 2026-12-04.",
    "role": "attack",
    "samples": [
     "skill-images/破軍騎行LV10-s1.png",
@@ -591,7 +592,7 @@
    "attack_add": 740,
    "defense_add": 560,
    "flight_equals_others_sum": true,
-   "note": "Holder gains flight equal to the sum of the other unit members' flight values in battle (no +10; special effect cannot be copied). Initial skill of Uesugi Kenshin No.1238. Shown by  2026-12-04."
+   "note": "Holder gains flight equal to the sum of the other unit members' flight values in battle (no +10; special effect cannot be copied). Initial skill of Uesugi Kenshin No.1238. Shown by fina 2026-12-04."
   },
   "神気煌龍LV10": {
    "attack_add": 970,
@@ -632,21 +633,21 @@
   "至天ノ御剣LV10": {
    "activation_rate_add_pt": 70,
    "copies_own_initial": true,
-   "note": "Copies the holder's own initial skill. Takuei (additional 30%): copies the normal attack/defense effect at x1.3. Shown by  2026-12-04 (Ieyasu).",
+   "note": "Copies the holder's own initial skill. Takuei (additional 30%): copies the normal attack/defense effect at x1.3. Shown by fina 2026-12-04 (Ieyasu).",
    "takuei_additional_rate_pt": 30,
    "takuei_copy_multiplier": 1.3
   },
   "茶禅一味LV10": {
    "defense_add": 1200,
    "defense_per_tea_icon": 15,
-   "note": "When held as the initial skill, up to 30 tea icons can be granted to the holder (beyond the usual 3-synthesis cap); defense effect = 1200% + 15% x the holder's tea-icon count. OFFICIAL RULE (explanation page shown by  2026-12-04): when this skill is copied by a copy skill, the variable term is recomputed with the COPIER's own icon count, not the original holder's (original 30 icons -> 1650%; a copier with 3 icons -> 1245%). Copies recompute holder-dependent terms on the copier's side.",
+   "note": "When held as the initial skill, up to 30 tea icons can be granted to the holder (beyond the usual 3-synthesis cap); defense effect = 1200% + 15% x the holder's tea-icon count. OFFICIAL RULE (explanation page shown by fina 2026-12-04): when this skill is copied by a copy skill, the variable term is recomputed with the COPIER's own icon count, not the original holder's (original 30 icons -> 1650%; a copier with 3 icons -> 1245%). Copies recompute holder-dependent terms on the copier's side.",
    "tea_icon_max": 30
   },
   "虚松籟LV10": {
    "activation_rate_add_pt": 100,
    "attack_add": 250,
    "defense_add": 250,
-   "note": "Adds (busho attack + busho defense) / 100 of each unit member to their heihou value (heihou addition capped at 3000; special effect does not stack inside the unit). Shown by  2026-12-04.",
+   "note": "Adds (busho attack + busho defense) / 100 of each unit member to their heihou value (heihou addition capped at 3000; special effect does not stack inside the unit). Shown by fina 2026-12-04.",
    "samples": [
     "skill-images/虚松籟LV10-s1.png",
     "skill-images/虚松籟LV10-s2.png",
@@ -657,14 +658,14 @@
    "activation_rate_add_pt": 100,
    "attack_add": 520,
    "defense_add": 520,
-   "note": "Unit-internal: takuei additional probability of ALL skills of unit busho +50pt. No copy; special effect does not stack within own unit. Shown by  2026-12-04 on Mori Motonari (No.1293).",
+   "note": "Unit-internal: takuei additional probability of ALL skills of unit busho +50pt. No copy; special effect does not stack within own unit. Shown by fina 2026-12-04 on Mori Motonari (No.1293).",
    "trainable": true,
    "unit_all_skills_takuei_additional_rate_add_pt": 50
   },
   "赤焔ノ絆LV10": {
    "activation_rate_add_pt": 100,
    "attack_add": 440,
-   "note": "Enables self-joint with up to 4 units including the holder's unit; own-army units return in 5 minutes when return time exceeds 5 minutes (special effect cannot be copied; does not stack). Shown by  2026-12-04.",
+   "note": "Enables self-joint with up to 4 units including the holder's unit; own-army units return in 5 minutes when return time exceeds 5 minutes (special effect cannot be copied; does not stack). Shown by fina 2026-12-04.",
    "samples": [
     "skill-images/赤焔ノ絆LV10-s1.png",
     "skill-images/赤焔ノ絆LV10-s2.png",
@@ -674,7 +675,7 @@
   "銀狼ノ牙LV10": {
    "attack_add": 624,
    "attack_rate_add_pt": 46,
-   "note": "Extreme skill of Saber. Shown by  2026-12-04.",
+   "note": "Extreme skill of Saber. Shown by fina 2026-12-04.",
    "samples": [
     "skill-images/銀狼ノ牙LV10-s1.png",
     "skill-images/銀狼ノ牙LV10-s2.png",
@@ -686,8 +687,11 @@
   "開闢ノ逆鉾LV10": {
    "activation_rate_add_pt": 100,
    "attack_add": 254,
-   "note": "Takuei (additional 30%): on attack battle, own unit's soldier damage -15% (unit stacking cap 2, no copy). Shown by  2026-12-04 on Uesugi Kenshin No.1238.",
-   "takuei_additional_rate_pt": 30
+   "note": "Takuei (additional 30%): on attack battle, own unit's soldier damage -15% (unit stacking cap 2, no copy). Shown by fina 2026-12-04 on Uesugi Kenshin No.1238.",
+   "takuei_additional_rate_pt": 30,
+   "samples": [
+    "skill-images/開闢ノ逆鉾LV10-s1.png"
+   ]
   },
   "雄武英略TR2": {
    "attack_add": 1500,
@@ -703,12 +707,12 @@
    "activation_rate_add_pt": 53,
    "copies_leader_initial": true,
    "copy_multiplier": 1.0,
-   "note": "Copies the unit leader's initial skill (battle skills only). Extreme slot of Uesugi Kenshin No.1238. Shown by  2026-12-04."
+   "note": "Copies the unit leader's initial skill (battle skills only). Extreme slot of Uesugi Kenshin No.1238. Shown by fina 2026-12-04."
   },
   "飛天ノ閃剣TR5": {
    "activation_rate_add_pt": 100,
    "attack_add": 1450,
-   "note": "Leader-only special effects. Unit members' busho attack x3 and protected from busho-attack reduction. Takuei (additional 120%, no double takuei, cannot be copied): gain flight 20 in attack battles. Initial skill of Himura Kenshin (No.10052). Shown by  2026-12-04.",
+   "note": "Leader-only special effects. Unit members' busho attack x3 and protected from busho-attack reduction. Takuei (additional 120%, no double takuei, cannot be copied): gain flight 20 in attack battles. Initial skill of Himura Kenshin (No.10052). Shown by fina 2026-12-04.",
    "samples": [
     "skill-images/飛天ノ閃剣TR5-s1.png",
     "skill-images/飛天ノ閃剣TR5-s2.png",
@@ -777,6 +781,104 @@
     "skill-images/龍驤虎躍LV10-s2.png",
     "skill-images/龍驤虎躍LV10-s3.png"
    ]
+  },
+  "倚天滅陣TR2": {
+   "attack_add": 860,
+   "probability_add": 100,
+   "targets": "all",
+   "special": "Fukutsu 1; self-join up to 4 units incl. own; on 4-unit self-join, unit cost -5.5 (copy/overlap not allowed)",
+   "samples": [
+    "skill-images/倚天滅陣TR2-s1.png"
+   ]
+  },
+  "飛幻忍術LV10": {
+   "attack_add": 394,
+   "flight": 12,
+   "speed_add": 150,
+   "probability_add": 100,
+   "targets": "all",
+   "special": "on simultaneous attack, excludes this busho's cost from the unit total cost (no copy; once per unit)",
+   "samples": [
+    "skill-images/飛幻忍術LV10-s1.png"
+   ]
+  },
+  "四天轟雷LV10": {
+   "attack_add": 360,
+   "defense_add": 360,
+   "probability_add": 100,
+   "targets": "all",
+   "special": "adds cannon/instrument targets to all skills of all busho in the unit",
+   "samples": [
+    "skill-images/四天轟雷LV10-s1.png"
+   ]
+  },
+  "神羅聖域LV10": {
+   "attack_add": 1080,
+   "defense_add": 1080,
+   "destruction_add": 150,
+   "probability_add": 40,
+   "targets": "all",
+   "special": "Hado: protects the unit's skills from nullification and activation-rate-down",
+   "samples": [
+    "skill-images/神羅聖域LV10-s1.png"
+   ]
+  },
+  "天鷹炯慧眼LV10": {
+   "attack_add": 155,
+   "defense_add": 155,
+   "probability_add": 60,
+   "targets": "all",
+   "special": "when a busho cost affects a busho skill in the unit, this busho's cost is calculated +3 (no overlap within the unit)",
+   "samples": [
+    "skill-images/天鷹炯慧眼LV10-s1.png"
+   ]
+  },
+  "閃裂討鬼LV10": {
+   "attack_add": 1974.43,
+   "probability_add": 45,
+   "targets": "all",
+   "special": "value varies with the unit total cost; displayed value is at unit total cost 21. When a busho cost affects a busho skill, the attack part only counts this busho's cost +0.5",
+   "samples": [
+    "skill-images/閃裂討鬼LV10-s1.png"
+   ]
+  },
+  "西国ノ覇将LV10": {
+   "attack_add": 2345.31,
+   "flight": 5,
+   "probability_add": 42,
+   "targets": "spear/cavalry/cannon/instrument",
+   "special": "value varies with the unit total cost; displayed value is at unit total cost 21",
+   "samples": [
+    "skill-images/西国ノ覇将LV10-s1.png"
+   ]
+  },
+  "龍父絶砲LV10": {
+   "attack_add": 420,
+   "defense_add": 420,
+   "probability_add": 60,
+   "targets": "spear/bow/cannon/instrument",
+   "special": "when a busho cost affects a busho skill in the unit, this busho's cost is calculated +3 (no overlap within the unit)",
+   "samples": [
+    "skill-images/龍父絶砲LV10-s1.png"
+   ]
+  },
+  "覇王征軍LV10": {
+   "attack_add": 1949.43,
+   "probability_add": 42,
+   "targets": "all",
+   "special": "all-attack value; varies with the unit total cost; displayed value is at unit total cost 21",
+   "samples": [
+    "skill-images/覇王征軍LV10-s1.png"
+   ]
+  },
+  "心月ノ加護TR3": {
+   "attack_add": 640,
+   "probability_add": 65,
+   "targets": "all",
+   "special": "when a busho cost affects a busho skill in the unit, the attack part only counts this busho's cost +4.5 (no overlap within the unit)",
+   "samples": [
+    "skill-images/心月ノ加護TR3-s1.png"
+   ]
   }
  },
  "slide_template": {
@@ -797,8 +899,8 @@
   "total_fields": [
    "unit flight total",
    "conversion",
-   "l firepower (maximum: all additional-probability effects fired) — shown in BOLD",
-   "l firepower (minimum: additional-probability effects unfired) — shown below the maximum, in normal weight"
+   "final firepower (maximum: all additional-probability effects fired) — shown in BOLD",
+   "final firepower (minimum: additional-probability effects unfired) — shown below the maximum, in normal weight"
   ]
  },
  "version": "flight-trial-2026-12-04"
