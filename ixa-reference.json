@@ -295,7 +295,7 @@
    "activation_rate_add_pt": 48,
    "attack_add": 420,
    "fukutsu": 1,
-   "note": "Extreme skill of Himura Kenshin. Recorded 2026-12-04.",
+   "note": "Extreme skill of Himura Kenshin. RULING (2026-12-04): it does NOT activate when the holder commands Bakuro Hiya troops. Bakuro Hiya's real troop class is cannon (ho); the merged 'weapon' display row shows device and cannon together, but skill gates use the real class - cannon is not among this skill's target classes (spear/bow/device), so its 420 does not enter the pool. Measured on the Kenshin unit: pool without it (15,826) matched the measured 672,100,000 exactly. The departure list shows its activation RATE at 100%, but the class gate is a separate condition.",
    "targets": [
     "槍",
     "弓",
