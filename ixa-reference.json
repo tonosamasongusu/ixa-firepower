@@ -24,6 +24,63 @@
   "(7) Flight-dependent effects: substitute into the formulas returned for those names."
  ],
  "collation_key_format": "Canonical key = skill name + LV(TR) concatenated, e.g. Jinkyo no Ketsudan LV10 -> the Japanese name followed directly by LV10 or TRn. Both the processing seat's extracted list and this master use this exact form, so collation is a plain string match.",
+ "confusable_pairs": {
+  "note": "Easily-confused skill names, grouped on the reference side with their comparison points (the differing positions). When a patch match lands near both members of a pair, discrimination is made at the comparison points only (arrangement work on the reference side, 2026-12-04).",
+  "pairs": [
+   {
+    "comparison_points": [
+     {
+      "position": 1,
+      "照闇騎行": "照",
+      "破軍騎行": "破"
+     },
+     {
+      "position": 2,
+      "照闇騎行": "闇",
+      "破軍騎行": "軍"
+     }
+    ],
+    "edit_distance": 2,
+    "pair": [
+     "照闇騎行",
+     "破軍騎行"
+    ]
+   },
+   {
+    "comparison_points": [
+     {
+      "position": 3,
+      "神気乱龍": "乱",
+      "神気煌龍": "煌"
+     }
+    ],
+    "edit_distance": 1,
+    "pair": [
+     "神気乱龍",
+     "神気煌龍"
+    ]
+   },
+   {
+    "comparison_points": [
+     {
+      "position": 1,
+      "至天ノ御剣": "至",
+      "飛天ノ閃剣": "飛"
+     },
+     {
+      "position": 4,
+      "至天ノ御剣": "御",
+      "飛天ノ閃剣": "閃"
+     }
+    ],
+    "edit_distance": 2,
+    "pair": [
+     "至天ノ御剣",
+     "飛天ノ閃剣"
+    ]
+   }
+  ]
+ },
  "copy_rules": [
   "Copies recompute holder-dependent terms on the COPIER's side (official rule, Chazen Ichimi explanation; added to copy processing by a maintenance - 2026-12-04). In the zero case the added seat has the form ((original value) + 0): the value is unchanged but the processing seat exists.",
   "A normal copy does NOT receive a multiplier frame (2026-12-04).",
@@ -34,8 +91,106 @@
   "image_quality_caution": "User-side images may be coarse, compressed, or low-resolution. The three reference grades exist for this. A patch that matches no reference at any grade is reported (misread report rule), never guessed",
   "linkage": "each reference image is linked to the skill's detail entry in this master; a match selects the entry, and the entry's formula and values are what get substituted",
   "matching": "the processing seat does not read characters. It matches the name-banner patch in the user's screen against the reference images; a match is the gate that lets the process proceed to substitution. What is written in the banner is not the seat's concern",
+  "matching_funnel": [
+   "stage 1 - rank mark: the banner's rank chip (SSS/SS/S/A/C...) narrows the candidate set first; few kinds, large and saturated, survives coarse grades",
+   "stage 2 - length and shape: the name's character count and outline silhouette narrow the range further; length and shape survive even where individual characters blur",
+   "stage 3 - patch match: the remaining few candidates are matched as banner images against the reference patches (three grades)",
+   "stage 4 - similar pairs only: flagged pairs are discriminated on the differing character's sub-patch",
+   "design delegated to Moka (2026-12-04): the funnel details are Moka's seat; patches are cut to include the rank chip and the full banner length so stages 1-2 work"
+  ],
+  "matching_tools": {
+   "chosen": [
+    {
+     "method": "template matching (normalized cross-correlation, OpenCV matchTemplate)",
+     "stage": "locate",
+     "why": "the user's patch is not pre-cropped; the reference banner is slid over the user screen to find its seat. Same game rendering = near-template conditions"
+    },
+    {
+     "method": "perceptual hash (pHash, DCT) + Hamming distance",
+     "stage": "narrow",
+     "why": "built for near-duplicates through resize and recompression - exactly the three grades; compact fingerprint per patch, cheap to compare against the whole reference set"
+    },
+    {
+     "method": "SSIM on the aligned patch pair at the matched grade",
+     "stage": "decide",
+     "why": "highest precision for aligned, similarly sized images; patches are aligned by construction (same UI layout)"
+    },
+    {
+     "method": "SSIM on the differing character's sub-patch only",
+     "stage": "similar pairs",
+     "why": "the discrimination seat is one character; scoring the whole banner dilutes it"
+    }
+   ],
+   "not_chosen": [
+    {
+     "method": "neural embeddings (CLIP etc.)",
+     "why": "semantic closeness is the wrong measure for near-identical glyph banners, and the score is model-dependent, not a proof of identity"
+    },
+    {
+     "method": "local features (ORB/SIFT)",
+     "why": "built for viewpoint/scale change; our images have neither, and banners are small and texture-poor for keypoints"
+    },
+    {
+     "method": "OCR (any)",
+     "why": "closed by  2026-12-04 - the reading seat itself is removed"
+    }
+   ],
+   "note": "standard methods surveyed 2026-12-04 (: choose the good tools for image comparison; selection is Moka's seat). The vessel-side visual match in a chat AI remains the user-facing route; these programmatic methods serve the reference-side verification and any checker seat."
+  },
   "reference_images": "each skill entry carries reference images of its skill-name banner, cropped from real unit screens, in three coarseness grades: g1 = PC PNG (clean), g2 = smartphone JPG (medium), g3 = PC JPG (coarse). A user image of any grade should find a same-grade reference to match",
   "residual_seat": "similar-name pairs (one character different, e.g. the 天焉破山 / 天甲破山 shape) produce near-identical banner images. Such pairs are flagged in the master, and their discrimination is made on the differing character's sub-patch only",
+  "screen_layout": {
+   "extraction_protocol": [
+    "crop the 4 panels by the coordinate ratios",
+    "inside each panel, enumerate the banner bands top-to-bottom (a banner is the strip carrying the rank chip and the skill name)",
+    "assign the enumerated banners to slots in order; slots without a banner are EMPTY",
+    "match each extracted banner patch against the reference patches (one patch per distinct skill)",
+    "a banner that matches nothing is reported NO MATCH in its own slot - it never compresses the list, so later slots do not shift (the shift failure seen in the Gemma 4 31B matching run, 2026-12-04, came from a skipped banner)"
+   ],
+   "note": "The back-screen layout is fixed by the game UI. Panel boxes are axis ratios of the full screen, measured on the PC back screen (1114x1167) 2026-12-04; they transfer to other captures of the same screen by ratio. Slot order inside a panel is fixed top-to-bottom: initial, added 1, added 2, extreme. Banner heights inside a panel vary with the description length of the skill above, so slots are NOT fixed y coordinates - panels are pinned by coordinates, banners are enumerated by scan inside the panel.",
+   "panel_boxes_ratio": {
+    "leader": {
+     "x": [
+      0.66,
+      0.995
+     ],
+     "y": [
+      0.045,
+      0.48
+     ]
+    },
+    "member_1": {
+     "x": [
+      0.012,
+      0.332
+     ],
+     "y": [
+      0.512,
+      0.992
+     ]
+    },
+    "member_2": {
+     "x": [
+      0.34,
+      0.658
+     ],
+     "y": [
+      0.512,
+      0.992
+     ]
+    },
+    "member_3": {
+     "x": [
+      0.665,
+      0.995
+     ],
+     "y": [
+      0.512,
+      0.992
+     ]
+    }
+   }
+  },
   "seat": "image matching (NOT text extraction, NOT OCR - 2026-12-04: the OCR line is closed, nothing found that fits)"
  },
  "flight_counting_rule": "Each card contributes only its HIGHEST flight value among its skills to the unit flight total (2026-12-04). Example: Ukita Naoie holds Madan Sosha flight 14 and Seishin Toha flight 19 - only 19 counts, the 14 is not added. Copy-type flight skills (Shinki Koron: others' total + 10; Shinki Ranryu: equal to others' total) are computed from the other cards' highest values.",
@@ -45,6 +200,10 @@
  },
  "misread_report_rule": "If an extracted key does not match the reference, the processing seat must first PRINT a misread report (the key exactly as read, marked NO MATCH) BEFORE re-examining the image. The corrected key is then printed next to the reported one (before -> after). A correction never overwrites a reading silently - the error is recorded before it disappears (2026-12-04).",
  "note": "Reference side for IXA Image Firepower Conversion (provisional). Keys are skill name + LV(TR) only. A name or LV not present here returns NO MATCHING SKILL. Blank slots are null. Values are verified data only ('s screens and the official skill lecture); unverified values are not registered.",
+ "package_rule": {
+  "decided": "2026-12-04",
+  "rule": "The output formats (text format and slide template) are embedded IN THE PROMPT itself and handed over with it - the forms are fixed in advance, small and unchanging, so they ride in the prompt rather than being fetched per run; this removes the stop-and-fetch round trip (Claude stopped on 2026-12-04 when the format was only named by file). The master remains the origin of both forms; the prompt carries a copy generated from the master. Growing data (skill values, reference images) stays in the reference and is answered per query - only the fixed forms are embedded."
+ },
  "skill_master": {
   "万界神謀LV10": {
    "activation_rate_add_pt": 100,
