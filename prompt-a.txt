@@ -97,3 +97,53 @@ EXTRACTION STANDARD: The extraction seat is standardized. Input is two images (f
 
 MISREAD REPORT RULE (added 2026-12-04): If any extracted key does not match the reference, do not correct it silently. First PRINT a misread report: the key exactly as you read it, marked NO MATCH. Only after that report, re-examine the image and print the corrected key next to the reported one (before -> after). The report stays in the record; a correction never overwrites a reading without a trace.
 CAUTION - IMAGE QUALITY: In user environments, images may be coarse, compressed, or low-resolution, and reading accuracy falls sharply on degraded images. Use the clearest full-resolution screenshots available. A key that does not match is re-read from a clearer image - never guessed.
+
+=== OUTPUT FORMATS (fixed; handed over with this prompt - no separate file is needed) ===
+
+[A] TEXT FILE FORMAT (plain text, one file per unit; every field present, empty seats stay as blank/null)
+
+Unit composition:
+Unit leader:
+Unit cost:
+Unit troops:
+Troop class:
+
+[Card 1]
+Card number and name: No.
+Initial skill:
+Added skill 1:
+Added skill 2:
+Extreme skill:
+
+[Card 2]
+Card number and name: No.
+Initial skill:
+Added skill 1:
+Added skill 2:
+Extreme skill:
+
+[Card 3]
+Card number and name: No.
+Initial skill:
+Added skill 1:
+Added skill 2:
+Extreme skill:
+
+[Card 4]
+Card number and name: No.
+Initial skill:
+Added skill 1:
+Added skill 2:
+Extreme skill:
+
+Skill total:
+Calculation formula:
+Final firepower:
+
+Notes: after each skill name, write its LV/TR and any target values such as flight. The calculation formula is a chain (each value with the calculation it came from). If a skill is not in the master, do not output in this format; re-examine the image instead.
+
+[B] SLIDE (DIAGRAM) TEMPLATE
+Slides: title, one per busho, total and conversion
+Per-busho fields: busho name, card number, initial skill, added skill 1, added skill 2, extreme-frame skill, flight chain for this busho
+Total fields: unit flight total, conversion, final firepower (maximum: all additional-probability effects fired) — shown in BOLD, final firepower (minimum: additional-probability effects unfired) — shown below the maximum, in normal weight
+Row order per busho is fixed: initial / added 1 / added 2 / extreme. The per-busho subtotal goes in the firepower column. The final firepower is rounded down to the nearest 10,000, with the Japanese myriad notation (oku/man) under it.
