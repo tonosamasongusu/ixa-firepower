@@ -912,9 +912,11 @@
    "覇王征軍LV10": 25,
    "西国ノ覇将LV10": 30,
    "猛火ノ追撃": 45,
-   "歴然ノ妙策": "50 + term + 300"
+   "歴然ノ妙策": "50 + term + 300",
+   "天焉相克": 30
   },
   "effective_cost_note": "Nobunaga unit check (2026-12-04): raw total cost 21, but Senretsu Toki (1974.43) and Hao Seigun (1949.43) both imply COST = 33.0000 exactly = 21 + 3 (Tenyo, Moriuji) + 3 (Ryufu, Terumune) + 4.5 (Shingetsu, Mego, attack part) + 0.5 x3 (Senretsu's own holder adjustment, 3 copies). Displayed values truncate the formula value to 2 decimals.",
-  "open_seat": "RESOLVED BY MEASUREMENT (fina, 2026-12-04): the extreme slot's x1.2 is a real multiplier on the skill's contribution - the panel display IS the effective value and enters the pool as displayed. Nobunaga unit measured exactly 300,630,000 = the calculation using displayed values (Saigoku 2345.31 = base 1954.43 x 1.2; Shinra Seiiki 1080 = base 900 x 1.2). At effective COST 33 all three cost skills fit fina's formulas exactly. RULE: extreme slot - contribution = base x 1.2; use the panel-displayed value."
+  "open_seat": "RESOLVED BY MEASUREMENT (fina, 2026-12-04): the extreme slot's x1.2 is a real multiplier on the skill's contribution - the panel display IS the effective value and enters the pool as displayed. Nobunaga unit measured exactly 300,630,000 = the calculation using displayed values (Saigoku 2345.31 = base 1954.43 x 1.2; Shinra Seiiki 1080 = base 900 x 1.2). At effective COST 33 all three cost skills fit fina's formulas exactly. RULE: extreme slot - contribution = base x 1.2; use the panel-displayed value.",
+  "official_confirmation": "PROVENANCE (fina, 2026-12-04): fina reverse-engineered these formulas about four years before 2026 (c. 2022). The official advance-disclosure table (Hao Seigun series, via Date Terumune / Ashina Moriuji intro) was published 2024-02 - about two years AFTER fina's derivation - and confirms it: official form = (unit C^6) / (4 x 16^6) + base effect, with 100% = 1, algebraically identical to fina's percent form BASE + ((COST^6)/(16^6))*25. All table cells checked match (e.g. C=32 Hao 1625.00, C=32 Senretsu 1650.00, C=24 Hao 309.77). The table's C runs 24 to 32.5 (advance-info cap); the Nobunaga unit's effective C = 33 sits above it and still fits."
  }
 }
