@@ -30,3 +30,7 @@
 ## 注意：画像の画質について
 
 圧縮された画像や低解像度の画像では、スキル名の読み取り精度が落ちます。できるだけ元の解像度のままの、鮮明なスクリーンショットを使ってください。キーが参照と一致しない場合は、推測で埋めず、鮮明な画像で読み直します。
+
+## Sample images (3 per skill)
+
+Each skill's name banner is held as a set of independent renderings (`skill-images/`, suffixes `-s1` / `-s2` / `-s3` / ...): different screens, devices or magnifications of the same banner. Samples accumulate - new renderings are added, never swapped in - up to three per skill: past that, more samples are weight, not strength. The set's composition is one standard rendering (PC unit screen), one zoom rendering (magnified screen) and one smartphone rendering - the three grades a banner actually appears in. Read a name against all samples together - the character form common to all of them is the true form; a form that appears in only one reading is a completion slip. The `samples` field of each skill entry in `ixa-reference.json` lists its sample files.
