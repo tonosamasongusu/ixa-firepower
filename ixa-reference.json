@@ -882,6 +882,8 @@
   }
  },
  "slide_template": {
+  "form": "ONE SCREEN (fina, 2026-12-04: users prefer the one-screen compressed form over a multi-slide deck)",
+  "layout": "A single slide holding the whole unit: title (unit name), a flight/cost/troops line, one block per busho (name, card number, the four skills in slot order with LV(TR) and values, subtotal), then the total row (skill total, final firepower maximum and minimum) and the calculation formula line at the bottom.",
   "per_busho_fields": [
    "busho name",
    "card number",
@@ -889,19 +891,17 @@
    "added skill 1",
    "added skill 2",
    "extreme-frame skill",
-   "flight chain for this busho"
-  ],
-  "slides": [
-   "title",
-   "one per busho",
-   "total and conversion"
+   "flight for this busho",
+   "subtotal"
   ],
   "total_fields": [
-   "unit flight total",
-   "conversion",
-   "final firepower (maximum: all additional-probability effects fired) — shown in BOLD",
-   "final firepower (minimum: additional-probability effects unfired) — shown below the maximum, in normal weight"
-  ]
+   "unit flight total and conversion",
+   "skill total",
+   "final firepower (maximum)",
+   "final firepower (minimum)",
+   "calculation formula"
+  ],
+  "history": "v1 tests (2026-12-04) used a 6-slide deck (title + 4 busho + total); superseded by the one-screen form by fina's ruling."
  },
  "version": "flight-trial-2026-12-04",
  "cost_skill_formulas": {
