@@ -35,6 +35,7 @@
   "flight_conversion": "unit_flight_total x conversion_rate of the converter skill (looked up by its name + LV)",
   "rule": "The sequential processing is strictly defined and is never changed. Substitute the returned values; when no blank remains, only the arithmetic operations are executed, in the written order."
  },
+ "misread_report_rule": "If an extracted key does not match the reference, the processing seat must first PRINT a misread report (the key exactly as read, marked NO MATCH) BEFORE re-examining the image. The corrected key is then printed next to the reported one (before -> after). A correction never overwrites a reading silently - the error is recorded before it disappears (2026-12-04).",
  "note": "Reference side for IXA Image Firepower Conversion (provisional). Keys are skill name + LV(TR) only. A name or LV not present here returns NO MATCHING SKILL. Blank slots are null. Values are verified data only ('s screens and the official skill lecture); unverified values are not registered.",
  "skill_master": {
   "万界神謀LV10": {

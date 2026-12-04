@@ -92,3 +92,5 @@ Reply with exactly:
 "Please give me the next image."
 Then return to STEP 1.
 END OF PROMPT
+
+MISREAD REPORT RULE (added 2026-12-04): If any extracted key does not match the reference, do not correct it silently. First PRINT a misread report: the key exactly as you read it, marked NO MATCH. Only after that report, re-examine the image and print the corrected key next to the reported one (before -> after). The report stays in the record; a correction never overwrites a reading without a trace.
