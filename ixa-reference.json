@@ -204,6 +204,10 @@
   "decided": "2026-12-04",
   "rule": "The output formats (text format and slide template) are embedded IN THE PROMPT itself and handed over with it - the forms are fixed in advance, small and unchanging, so they ride in the prompt rather than being fetched per run; this removes the stop-and-fetch round trip (Claude stopped on 2026-12-04 when the format was only named by file). The master remains the origin of both forms; the prompt carries a copy generated from the master. Growing data (skill values, reference images) stays in the reference and is answered per query - only the fixed forms are embedded."
  },
+ "reference_answer_rule": {
+  "decided": "2026-12-04",
+  "rule": "The reference answer hands over BOTH states for every skill: the value with additional-probability effects fired, and the value with them unfired. The minimum is computed from the unfired column exactly as the maximum is from the fired column. Where a unit has no additional-probability component in any skill, the answer states that explicitly ('unfired state: identical values; minimum = maximum') so the minimum seat is filled, never left blank for the processing seat to derive (Claude left it blank on 2026-12-04 rather than invent it - correct behaviour; the gap was on the reference side)."
+ },
  "skill_master": {
   "万界神謀LV10": {
    "activation_rate_add_pt": 100,
