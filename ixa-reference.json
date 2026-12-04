@@ -31,14 +31,12 @@
   "A skill's value is invariant: it does not change in the extreme slot or when copied (2026-12-04). Extreme-slot panels display the value with the x1.2 frame included (e.g. Hagun Kikou 900 = base 750 x 1.2), but the skill's own value is the base value."
  ],
  "extraction_standard": {
-  "boundary": "the extracted keys go to the reference seat for string-match collation; a non-match is handled by the misread report rule - report first, then re-examine the image",
-  "form_is_fixed": "the standard fixes the FORM of the extraction, not the reader. No values, no numbers, no explanations at this seat - keys only",
-  "image_quality_caution": "User-side images may be coarse, compressed, or low-resolution; reading accuracy falls sharply on degraded images. Use the clearest full-resolution screenshots available. A non-matching key is re-read from a clearer image, never guessed (2026-12-04).",
-  "input": "two images of the unit: front screen and back (departure list) screen",
-  "note": "standardized 2026-12-04 : standardize this seat first; the reading accuracy may already be inside the latest LLM versions",
-  "output": "canonical keys only (skill name + LV(TR) concatenated), one per line, in card order: leader first, then members top to bottom; per busho: initial, added 1, added 2, extreme",
-  "reader": "the vessel's own built-in vision reading (OCR-grade). Reading accuracy rides on the vessel's version: the latest version is assumed to carry the current reading accuracy, and a version change re-opens the accuracy measurement (the settled scale expires)",
-  "seat": "image processing -> text extraction (the only seat where reading happens)"
+  "image_quality_caution": "User-side images may be coarse, compressed, or low-resolution. The three reference grades exist for this. A patch that matches no reference at any grade is reported (misread report rule), never guessed",
+  "linkage": "each reference image is linked to the skill's detail entry in this master; a match selects the entry, and the entry's formula and values are what get substituted",
+  "matching": "the processing seat does not read characters. It matches the name-banner patch in the user's screen against the reference images; a match is the gate that lets the process proceed to substitution. What is written in the banner is not the seat's concern",
+  "reference_images": "each skill entry carries reference images of its skill-name banner, cropped from real unit screens, in three coarseness grades: g1 = PC PNG (clean), g2 = smartphone JPG (medium), g3 = PC JPG (coarse). A user image of any grade should find a same-grade reference to match",
+  "residual_seat": "similar-name pairs (one character different, e.g. the 天焉破山 / 天甲破山 shape) produce near-identical banner images. Such pairs are flagged in the master, and their discrimination is made on the differing character's sub-patch only",
+  "seat": "image matching (NOT text extraction, NOT OCR - 2026-12-04: the OCR line is closed, nothing found that fits)"
  },
  "flight_counting_rule": "Each card contributes only its HIGHEST flight value among its skills to the unit flight total (2026-12-04). Example: Ukita Naoie holds Madan Sosha flight 14 and Seishin Toha flight 19 - only 19 counts, the 14 is not added. Copy-type flight skills (Shinki Koron: others' total + 10; Shinki Ranryu: equal to others' total) are computed from the other cards' highest values.",
  "l_formula": {
