@@ -96,3 +96,4 @@ END OF PROMPT
 EXTRACTION STANDARD: The extraction seat is standardized. Input is two images (front and back screens). Output is canonical keys only, one per line, in card order. No values, no numbers, no explanations at this seat. The form is fixed; only the reading is yours.
 
 MISREAD REPORT RULE (added 2026-12-04): If any extracted key does not match the reference, do not correct it silently. First PRINT a misread report: the key exactly as you read it, marked NO MATCH. Only after that report, re-examine the image and print the corrected key next to the reported one (before -> after). The report stays in the record; a correction never overwrites a reading without a trace.
+CAUTION - IMAGE QUALITY: In user environments, images may be coarse, compressed, or low-resolution, and reading accuracy falls sharply on degraded images. Use the clearest full-resolution screenshots available. A key that does not match is re-read from a clearer image - never guessed.

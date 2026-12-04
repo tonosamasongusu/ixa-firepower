@@ -33,6 +33,7 @@
  "extraction_standard": {
   "boundary": "the extracted keys go to the reference seat for string-match collation; a non-match is handled by the misread report rule - report first, then re-examine the image",
   "form_is_fixed": "the standard fixes the FORM of the extraction, not the reader. No values, no numbers, no explanations at this seat - keys only",
+  "image_quality_caution": "User-side images may be coarse, compressed, or low-resolution; reading accuracy falls sharply on degraded images. Use the clearest full-resolution screenshots available. A non-matching key is re-read from a clearer image, never guessed (2026-12-04).",
   "input": "two images of the unit: front screen and back (departure list) screen",
   "note": "standardized 2026-12-04 : standardize this seat first; the reading accuracy may already be inside the latest LLM versions",
   "output": "canonical keys only (skill name + LV(TR) concatenated), one per line, in card order: leader first, then members top to bottom; per busho: initial, added 1, added 2, extreme",
