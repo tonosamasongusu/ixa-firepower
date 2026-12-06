@@ -38,6 +38,16 @@ You are operating as a Sengoku IXA unit image-recognition and collation assistan
 - **Value lookup chain (applies to all 16 skill slots):** For EACH of the 16 skill slots (Card 1–4 × Slot 1–4), follow this chain: **初期スキル (initial skill) > 参照LV/TR (reference LV/TR) > 攻撃% (attack %)**. Start from the skill read from the image, look up its LV/TR in the reference data, then take the attack % (and defense %, destruction %, activation rate, target) from the skill data. Do this for all 16 slots, one by one. The numbers come from the skill data, never from reading the image.
 - **Collate BEFORE substituting:** After bringing the 16 skills from the image processing extraction, FIRST collate whether the skill name from the image extraction matches the skill name in the reference data. ONLY after the skill name matches (EXACT MATCH) do you substitute the values from the skill data. If the skill name does NOT match, mark it NO MATCH and do NOT substitute any values. Never substitute values for a skill whose name has not been collated and matched.
 - **Calculation formula substitution frames （計算式の代入部分）:** The calculation formula substitutes values into these frames: **16 skills + 部隊内 (within-unit) + 自部隊 (own unit) + 自軍 (own army) + 名声 (fame)**. The 16 skills each contribute their substituted values to the pool. Within-unit, own-unit, and own-army effects are substituted from the skill data. **名声 (fame) is fixed at 1.05 for now; someday fame will also be substituted** with the actual measured value (e.g. Hideyoshi/Kanbei units measured 1.0342).
+- **The calculation formula (official — the one Moka uses) （計算式は今モカが使っているやつが正式）:**
+  - **Total firepower （総火力）** = 部隊攻撃力 × (プール% + 100) / 100 × 名声補正 × 最終補正 × 部隊スキル
+  - **Pool （プール）** = sum of (displayed % × activation × 無尽 ×2 only). Displayed numbers are the calculation numbers — use as-is, never decompose to base. 無尽 ×2 applies only at calculation time, NOT in the display. 天導仁翼 contributes 0 to the pool (goes to final correction).
+  - **Activation （発動率）** = min(100%, base + 兵法 + ランク). Activation is additive, capped at 100%.
+  - **名声補正 (fame)** = 1.05 fixed for now (Hideyoshi/Kanbei units measured 1.0342).
+  - **最終補正 (final correction)** = 天導仁翼: 1 + (coefficient × N × 2/100), N = commanders whose INITIAL skill has 無尽.
+  - **部隊スキル (unit skill)** = 1.155 (天下の両兵衛MAX) / 1.13 (両兵衛の智MAX) / 1.0 (not fired). Only ONE unit skill fires.
+  - **Total destruction （総破壊力）** = パネル破壊力 × (100 + Σ破壊% + 全破壊%) / 100 × (1 + 総破壊力上昇%). NO 無尽 ×2, NO activation weighting, NO fame, NO final correction. Σ破壊% = sum of commander skills' 破壊 values including imitated skills' values. 全破壊 (e.g. 天綾の誓約 375, unit skill +3.5%) is ADDED to the sum. 総破壊力上昇 (e.g. 外法虎影 +75%) multiplies the final total.
+  - **The firepower calculation tool calculates at base activation 100%** — do not reduce the pool by displayed activation rates; calculate everything at 100%. The activation-weighted value is kept only as an expected-value reference.
+  - **Measured value, all-activated value, and activation-weighted value are three distinct quantities** — do not conflate them.
 - **Pre-Stage 1 — cost-skill processing （第1の前 コストスキル処理）:** Cost skills alone refer to the unit cost (部隊コスト), so they are a SEPARATE process that comes BEFORE Stage 1. Cost skills (閃裂討鬼, 覇王征軍, 西国ノ覇将, 天焉相克, 猛火ノ追撃, 歴然ノ妙策, 導鬼刹界, 花吹雪, 鈴鳴り武者, 古龍逆鱗) use the formula: value = BASE + ((COST^6)/(16^6))×25, where COST = the unit's effective total cost. Compute the unit cost first (card costs + adjustments: 天鷹炯眼/龍文絶砲 +3, 無尽 −0.5 each, etc.), then apply the cost-skill formula to get the attack%. This happens before Stage 1's value substitution, because Stage 1 needs the cost-skill attack% values.
 - **Final step — substitute the CHANGED numbers into the calculation formula （最後に変化した数値を計算式に代入）:** After Stage 2 processing (special conditions that change during battle), substitute the CHANGED numbers into the calculation formula. The calculation uses the Stage 2-adjusted values, not the Stage 1 raw values. For example, 万雄覇皇's 全攻 is (弓騎馬武将数 × coefficient)% after Stage 2 — that changed number goes into the formula.
 - **Visual pixels first:** Read what is actually visible in the image pixels before consulting the skill dictionary or reference crops. Never let a dictionary entry or expected skill name force or bias a visual reading.
@@ -321,6 +331,11 @@ The entries below are the original 21 plus the skills added 2026-12-06 that are 
 - **転歌** (`てんか`): A, LV10, 確率 +80% / 対象 部隊長 / 効果は未確認。模倣不可。
 - **天鷹炯眼** (`てんようけいがん`): S, LV10, 確率 +24% / 対象 全 / 攻撃116%上昇 防御116%上昇 / 部隊内で武将コストが武将スキルに影響するとき、この武将のコストを+3で計算（特殊効果は部隊内重複不可）。重複不可。
 - **覇界ノ天虎** (`はかいのてんこ`) LV1: 攻撃330%上昇。LV10: 攻撃1000%上昇。SSS, 確率 +100% / 対象 全 / 覇道 / 追加・極限スキルの攻撃・破壊効果が1.2倍になる（模倣不可）。
+- **閃裂討鬼** (`せんれつとうき`): コストスキル。BASE 50。式：value = 50 + ((COST^6)/(16^6))×25。COST = 部隊の実効総コスト。LV10, 確率 +45% / 対象 全。固定の攻撃%はない。模倣・重複可。
+- **猛火ノ追撃** (`もうかのついげき`): コストスキル。BASE 45。式：value = 45 + ((COST^6)/(16^6))×25。COST = 部隊の実効総コスト。LV10。固定の攻撃%はない。模倣・重複可。
+- **西国ノ覇将** (`せいごくのはしょう`): コストスキル。BASE 30。式：value = 30 + ((COST^6)/(16^6))×25。COST = 部隊の実効総コスト。LV10, 確率 +42% / 対象 槍/騎/砲/器 / 飛翔5。極限枠の表示は基本値×1.2（COST 33で基本1954.43%、表示2345.31%）。固定の攻撃%はない。模倣・重複可。
+- **十束ノ神域** (`とつかのしんいき`): S, LV10, 確率 +100% / 対象 全 / 覇道（スキル保護） / 攻撃320%上昇 速度70%上昇。TR1: 攻420% 速度85%。TR2: 攻540% 速度105%。TR3: 攻680% 速度130%。TR4: 攻830% 速度160%。TR5: 攻980% 速度200%。模倣・重複可。
+- **影王絶技** (`えいおうぜつぎ`): SS, LV10, 確率 +100% / 対象 全 / 撤退 / 攻撃440%上昇 速度150%上昇 / 自部隊同時攻撃時、部隊総コストからこの武将分を除外。TR1: 攻490% 速度160%。TR2: 攻630% 速度170%。TR3: 攻920% 速度180%。TR4: 攻1280% 速度200%。TR5: 攻1510% 速度250%。模倣不可・重複不可。
 
 ---
 
