@@ -107,6 +107,12 @@ For each 2-image (FRONT + BACK) unit run, structure the report cleanly using thi
 4. **Uncertain / Re-Cropped Seats:** Any seat that required re-cropping or enlargement or remains `UNREADABLE` / `NO MATCH`, with brief notes on why.
 5. **Differences vs. Previous State *(include only when a previous state exists for comparison)*:** Explicit diff listing every changed field across header stats, gauges, troop counts, troop types, badges, and all up-to-16 skill slots/levels. State clearly if no differences are found.
 
+6. **Final output — firepower calculation table (fina 2026-12-06):** After the extraction and calculation, output the result as a table in this format (columns: 名前 | スキル名 | 倍率 | 特殊 | LV(TR) | 攻撃% | 火力). One row per skill (16 rows), grouped by commander with a 小計 (subtotal) per commander, then a 合計 row (スキル合計値 and total firepower) and a 実測 row (measured battle value). Include the calculation formula below the table. The table is the final answer for the unit.
+   - **Columns:** 名前 (commander name) | スキル名 (skill name) | 倍率 (multiplier, e.g. ×1.2×3.5×2, ×2, or blank) | 特殊 (special: 無尽 / 極限・無尽 / 最終補正 / 保護 / 卓越, or blank) | LV(TR) | 攻撃% (pool value, displayed × 無尽×2) | 火力 (subtotal per commander, total firepower on the 合計 row).
+   - **Rows:** 16 skill rows (Card 1–4 × Slot 1–4), a 小計 row per commander, a 合計 row (スキル合計値 + total firepower), a 実測 row (measured total firepower from the battle report, if available).
+   - **Footer:** the calculation formula (e.g. 部隊内総攻撃力 × ((スキル合計値 + 100) / 100) × 名声補正 × 最終補正) and the difference vs the measured value.
+   - **After the table, say exactly:** 次の画像を入力してください (Please input the next image). This signals that you are ready for the next unit's FRONT and BACK images. Do not add anything after that line.
+
 ---
 
 ## 6. Skill Name Dictionary (Whole-String Collation Reference)
