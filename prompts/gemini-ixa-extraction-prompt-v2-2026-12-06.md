@@ -40,6 +40,7 @@ You are operating as a Sengoku IXA unit image-recognition and collation assistan
 - **Calculation formula substitution frames （計算式の代入部分）:** The calculation formula substitutes values into these frames: **16 skills + 部隊内 (within-unit) + 自部隊 (own unit) + 自軍 (own army) + 名声 (fame)**. The 16 skills each contribute their substituted values to the pool. Within-unit, own-unit, and own-army effects are substituted from the skill data. **名声 (fame) is fixed at 1.05 for now; someday fame will also be substituted** with the actual measured value (e.g. Hideyoshi/Kanbei units measured 1.0342).
 - **The calculation formula (official — the one Moka uses) （計算式は今モカが使っているやつが正式）:**
   - **Total firepower （総火力）** = 部隊攻撃力 × (プール% + 100) / 100 × 名声補正 × 最終補正 × 部隊スキル
+  - **fina's form （finaの式）:** 総火力 = (((スキル+100) × 部隊攻撃力) × 雄飛新世) × 名声補正 × 部隊スキル. The 雄飛新世 multiplication frame (×1.30 LV10 / ×1.35 TR3 / ×1.37 TR4 / ×1.40 TR5) goes in the chain after the pool × unit attack, before fame. 最終補正 (e.g. 天導仁翼） goes in the same chain when present.
   - **Pool （プール）** = sum of (displayed % × activation × 無尽 ×2 only). Displayed numbers are the calculation numbers — use as-is, never decompose to base. 無尽 ×2 applies only at calculation time, NOT in the display. 天導仁翼 contributes 0 to the pool (goes to final correction).
   - **Activation （発動率）** = min(100%, base + 兵法 + ランク). Activation is additive, capped at 100%.
   - **名声補正 (fame)** = 1.05 fixed for now (Hideyoshi/Kanbei units measured 1.0342).
@@ -57,7 +58,7 @@ You are operating as a Sengoku IXA unit image-recognition and collation assistan
   - Never silently substitute a similar-looking skill name, never "correct" a glyph without visual proof, and never fill a slot from another entry.
 - **Strict `UNREADABLE` rule:** If text or a glyph is cut off, occluded, or too blurry/low-resolution to read reliably, mark that field or character span as `UNREADABLE`. Never reconstruct missing characters from guesswork, context, or prior knowledge.
 - **No double-processing of displayed values:** Numbers shown on panels (such as attack, defense, destruction, troop counts, or gauges) are already-processed applied values. Report them as displayed; never re-apply formulas, multipliers, or buffs to a displayed value.
-- **Extreme slot ×1.2 in the total calculation （総計算式の時は極限X1.2）:** In the total firepower calculation, an extreme-slot skill is multiplied by ×1.2 (use the displayed value). The reference data records the BASE value (e.g. 神羅聖域 900%, 星神闘覇 740%); the pool uses the displayed value (1080%, 888%) when the skill is in the extreme slot. Never strip the ×1.2 in the total calculation.
+- **Displayed values are used as-is — do NOT re-apply multipliers （表示のままのスキルと合戦での倍枠は別）:** The pool uses the DISPLAYED skill value as-is. The displayed value ALREADY includes the multipliers from the unit (extreme-slot ×1.2, initial-skill ×2.5 from 焔天滅刻, etc.). Do NOT multiply a displayed value by ×1.2 or ×2.5 again — that is double-counting. Examples (fina 2026-12-06, Tachibana unit): 照闇騎行 displayed 648% (= base 540 × 1.2, extreme slot) → pool 648. 虎国ノ至賢 displayed 540% (= base 450 × 1.2, extreme slot) → pool 540. 虎賁統帥 displayed 2825% (= base 1130 × 2.5, from initial skill 焔天滅刻) → pool 2825. 星神闘覇 displayed 1850% (= base 740 × 2.5) → pool 1850. The battle multiplication frame (雄飛新世 ×1.30, 天導仁翼 final correction) is SEPARATE and multiplies the total firepower outside the pool. **Exception:** cases where a multiplier SHOULD be re-applied on top of a displayed value are specified separately by fina, case by case — do not assume a multiplier applies unless fina specifies it.
 - **Explicit change verification:** When comparing against a prior state, check every relevant seat—including troop types, skill slots, LV/TR levels, gauges, troop counts, totals, and badges—so subtle changes (such as a troop class changing from `弓騎馬` to `熔烙火矢` or a character like `渾` vs `輝`) are never overlooked.
 
 ---
@@ -102,7 +103,7 @@ For each 2-image (FRONT + BACK) unit run, structure the report cleanly using thi
 
 ## 6. Skill Name Dictionary (Whole-String Collation Reference)
 
-The full reference data is in the master reference (`ixa-reference.json`, skill_master, 154 entries as of 2026-12-06).
+The full reference data is in the master reference (`ixa-reference.json`, skill_master, 166 entries as of 2026-12-06).
 
 ### Cost-skill table (SEPARATE table — cost skills use a formula, not fixed attack%)
 Cost skills are ALL separate from the main reference table. They refer to the unit cost (部隊コスト) and use a formula, so they have their own table. This table is attached to the prompt separately.
@@ -139,9 +140,12 @@ Cost skills use a formula, NOT a fixed attack%. Formula: value = BASE + ((COST^6
 ### Simplified reference table (skill name / LV-TR / attack% ONLY)
 For image processing, the reference skill data needs ONLY these 3 fields: skill name, LV/TR, attack%. Decimal (valid to 2 decimal places), NOT integer. Skills with no attack% (defense-only, no-attack, effect unknown, cost-formula, Stage 2 formula) have no row — do NOT substitute a value for them.
 
+**Displayed values are used as-is — do NOT re-apply multipliers:** The attack% in this table is the DISPLAYED value. Use it as-is in the pool. Do NOT multiply it by ×1.2 (extreme slot) or ×2.5 (焔天滅刻) — the displayed value already includes those multipliers.
+
 | スキル名 | LV/TR | 攻撃% |
 |---|---|---|
 | 万界神謀 | TR5 | 1200.0 |
+| 仁侯ノ決断 | LV10 | 1080.0 |
 | 勇冠三軍 | LV10 | 60.0 |
 | 十三ノ奇跡 | TR5 | 420.0 |
 | 十束ノ神域 | LV10 | 320.0 |
@@ -156,16 +160,22 @@ For image processing, the reference skill data needs ONLY these 3 fields: skill 
 | 千里必勝ノ神算 | TR3 | 1370.0 |
 | 千里必勝ノ神算 | TR4 | 1600.0 |
 | 千里必勝ノ神算 | TR5 | 1870.0 |
+| 喧嘩ボンバー | LV10 | 470.0 |
+| 四天轟雷 | LV10 | 432.0 |
+| 国堅大神 | LV10 | 170.0 |
 | 壬生ノ狼牙 | TR2 | 600.0 |
 | 壬生ノ狼牙 | TR3 | 670.0 |
 | 壬生ノ狼牙 | TR4 | 750.0 |
 | 壬生ノ狼牙 | TR5 | 840.0 |
+| 外法虎影 | LV10 | 425.0 |
+| 夢幻神童 | LV10 | 150.0 |
 | 天逆ノ冥牙 | TR1 | 1120.0 |
 | 天逆ノ冥牙 | TR2 | 1200.0 |
 | 天逆ノ冥牙 | TR3 | 1320.0 |
 | 天逆ノ冥牙 | TR4 | 1440.0 |
 | 天逆ノ冥牙 | TR5 | 1570.0 |
 | 天鷹炯眼 | LV10 | 116.0 |
+| 妄執ノ弓 | LV10 | 530.0 |
 | 布刀玉ノ策 | TR1 | 1164.0 |
 | 布刀玉ノ策 | TR2 | 1236.0 |
 | 布刀玉ノ策 | TR3 | 1380.0 |
@@ -203,12 +213,14 @@ For image processing, the reference skill data needs ONLY these 3 fields: skill 
 | 智絶千算 | TR3 | 1130.0 |
 | 智絶千算 | TR4 | 1400.0 |
 | 智絶千算 | TR5 | 1730.0 |
+| 月詠ノ覇威 | TR3 | 1260.0 |
 | 朧雲ノ閃撃 | LV10 | 170.0 |
 | 武天蜻蛉切 | TR1 | 880.0 |
 | 武天蜻蛉切 | TR2 | 1000.0 |
 | 武天蜻蛉切 | TR3 | 1150.0 |
 | 武天蜻蛉切 | TR4 | 1320.0 |
 | 武天蜻蛉切 | TR5 | 1570.0 |
+| 氷塊三連撃 | LV10 | 170.0 |
 | 流運水将 | LV10 | 530.0 |
 | 流運水将 | TR1 | 600.0 |
 | 流運水将 | TR2 | 740.0 |
@@ -224,24 +236,44 @@ For image processing, the reference skill data needs ONLY these 3 fields: skill 
 | 炎統極刃 | TR3 | 1929.0 |
 | 炎統極刃 | TR4 | 2830.0 |
 | 炎統極刃 | TR5 | 4400.0 |
+| 照闇騎行 | LV10 | 648.0 |
+| 照闇騎行 | TR1 | 696.0 |
+| 照闇騎行 | TR2 | 768.0 |
+| 照闇騎行 | TR3 | 852.0 |
+| 照闇騎行 | TR4 | 948.0 |
+| 照闇騎行 | TR5 | 1056.0 |
 | 牙突・弐式 | LV10 | 1020.0 |
 | 牙突・弐式 | TR1 | 1060.0 |
 | 牙突・弐式 | TR2 | 1130.0 |
 | 牙突・弐式 | TR3 | 1210.0 |
 | 牙突・弐式 | TR4 | 1350.0 |
 | 牙突・弐式 | TR5 | 1550.0 |
+| 特製ノ義手 | LV10 | 530.0 |
+| 獅子心覇剣 | TR3 | 3250.0 |
 | 王導剣影 | TR1 | 307.69 |
 | 王導剣影 | TR2 | 1.0 |
+| 破克閃剣 | LV10 | 420.0 |
+| 破界ノ轟砲 | LV10 | 380.0 |
 | 破軍騎行 | TR1 | 900.0 |
 | 破軍騎行 | TR2 | 1080.0 |
 | 破軍騎行 | TR3 | 1300.0 |
+| 神光征軍 | LV10 | 90.0 |
 | 神羅聖域 | LV10 | 900.0 |
+| 絡繰傀儡 | LV10 | 92.0 |
 | 絶無灰尽 | LV10 | 1010.0 |
 | 絶無灰尽 | TR1 | 1055.0 |
 | 絶無灰尽 | TR2 | 1115.0 |
 | 絶無灰尽 | TR3 | 1200.0 |
 | 絶無灰尽 | TR4 | 1340.0 |
 | 絶無灰尽 | TR5 | 1530.0 |
+| 虎国ノ至賢 | LV10 | 540.0 |
+| 虎賁統帥 | LV10 | 1130.0 |
+| 虎賁統帥 | TR1 | 1170.0 |
+| 虎賁統帥 | TR2 | 1260.0 |
+| 虎賁統帥 | TR3 | 1440.0 |
+| 虎賁統帥 | TR4 | 1660.0 |
+| 虎賁統帥 | TR5 | 1910.0 |
+| 虚松籟 | LV10 | 250.0 |
 | 西覇冠軍 | TR2 | 610.0 |
 | 西覇冠軍 | TR3 | 660.0 |
 | 西覇冠軍 | TR4 | 720.0 |
@@ -260,6 +292,8 @@ For image processing, the reference skill data needs ONLY these 3 fields: skill 
 | 覇槍ノ武威 | TR5 | 940.0 |
 | 覇界ノ天虎 | LV1 | 330.0 |
 | 覇界ノ天虎 | LV10 | 1000.0 |
+| 覇界胎動 | LV10 | 800.0 |
+| 銀狼ノ牙 | LV10 | 624.0 |
 | 開闢ノ逆鉾 | TR1 | 350.0 |
 | 開闢ノ逆鉾 | TR2 | 450.0 |
 | 開闢ノ逆鉾 | TR3 | 560.0 |
@@ -274,6 +308,7 @@ For image processing, the reference skill data needs ONLY these 3 fields: skill 
 | 雄飛新世 | TR4 | 37.0 |
 | 雄飛新世 | TR5 | 40.0 |
 | 青葉ノ仁王 | LV10 | 132.0 |
+| 飛将ノ武略 | LV10 | 2646.87 |
 | 飛龍衝天 | LV10 | 240.0 |
 | 鼎不死巴 | TR1 | 380.0 |
 | 鼎不死巴 | TR2 | 540.0 |
@@ -283,7 +318,6 @@ For image processing, the reference skill data needs ONLY these 3 fields: skill 
 | 龍文絶砲 | LV10 | 420.0 |
 | 龍驤虎躍 | TR2 | 1248.0 |
 | 龍驤虎躍 | TR3 | 1440.0 |
-
 
 The entries below are the original 21 plus the skills added 2026-12-06 that are most used. When a skill is not in this section, look it up in the master reference by skill name + LV/TR.
 
@@ -297,7 +331,7 @@ The entries below are the original 21 plus the skills added 2026-12-06 that are 
 - **開闢ノ逆鉾** (`かいびゃくのさかほこ`) LV10: 確率 +100% / 対象 全 / 攻撃 254%上昇 / 卓越: 攻撃戦闘時、追加確率30%で自部隊の兵士被害が15%減少 (部隊内重複上限2・模倣不可).
 - **開闢ノ逆鉾** (`かいびゃくのさかほこ`) TR1: 確率 +100% / 対象 全 / 攻撃 350%上昇 / 卓越: 攻撃戦闘時、追加確率40%で自部隊の兵士被害が16%減少 (部隊内重複上限2・模倣不可).
 - **至天ノ御剣** (`してんのみつるぎ`): 確率 +70% / 対象 自身 / 自身の持つ初期スキルを模倣する / 卓越: 追加確率30%で通常攻撃・防御効果を1.3倍して模倣する.
-- **雄飛新世** (`ゆうひしんせい`): 確率 +37% / 対象 砲/器 / 覇道 / 対象兵科を指揮した戦闘時、部隊総攻撃力が30%上昇 (模倣不可). LV10: 30%. TR3: 35%. TR4: 37%. TR5: 40%.
+- **雄飛新世** (`ゆうひしんせい`): 確率 +37% / 対象 砲/器 / 覇道 / 対象兵科を指揮した戦闘時、部隊総攻撃力が30%上昇 (模倣不可). LV10: 30%. TR3: 35%. TR4: 37%. TR5: 40%. **乗算枠 (multiplication frame): 部隊総攻撃力の上昇はプールに入れない。総火力に ×1.30 (LV10) / ×1.35 (TR3) / ×1.37 (TR4) / ×1.40 (TR5) を掛ける (fina 2026-12-06).**
 - **八界経略** (`はっかいけいりゃく`): 確率 +100% / 対象 槍/弓/砲/器 / 攻撃 420%上昇 防御 420%上昇 / 部隊内武将スキル発動率+15%、卓越追加確率+50% (模倣不可・特殊効果は自部隊内では重複不可).
 - **万界神謀** (`ばんかいしんぼう`): 確率 +100% / 対象 全 / 攻撃 1090%上昇 防御 1090%上昇 / 部隊内武将スキル発動率+28%、卓越追加確率+85% (模倣不可・特殊効果は自部隊内では重複不可).
 - **喰代ノ梟忍** (`ほおじろのきょうにん`): 確率 +45% / 対象 全 / 攻撃 84%上昇 / 自部隊同時攻撃時、部隊総コストからこの武将分を除外 (模倣・重複不可).
@@ -336,6 +370,18 @@ The entries below are the original 21 plus the skills added 2026-12-06 that are 
 - **西国ノ覇将** (`せいごくのはしょう`): コストスキル。BASE 30。式：value = 30 + ((COST^6)/(16^6))×25。COST = 部隊の実効総コスト。LV10, 確率 +42% / 対象 槍/騎/砲/器 / 飛翔5。極限枠の表示は基本値×1.2（COST 33で基本1954.43%、表示2345.31%）。固定の攻撃%はない。模倣・重複可。
 - **十束ノ神域** (`とつかのしんいき`): S, LV10, 確率 +100% / 対象 全 / 覇道（スキル保護） / 攻撃320%上昇 速度70%上昇。TR1: 攻420% 速度85%。TR2: 攻540% 速度105%。TR3: 攻680% 速度130%。TR4: 攻830% 速度160%。TR5: 攻980% 速度200%。模倣・重複可。
 - **影王絶技** (`えいおうぜつぎ`): SS, LV10, 確率 +100% / 対象 全 / 撤退 / 攻撃440%上昇 速度150%上昇 / 自部隊同時攻撃時、部隊総コストからこの武将分を除外。TR1: 攻490% 速度160%。TR2: 攻630% 速度170%。TR3: 攻920% 速度180%。TR4: 攻1280% 速度200%。TR5: 攻1510% 速度250%。模倣不可・重複不可。
+- **飛将ノ武略** (`ひしょうのぶりゃく`): S, LV10, 確率 +100% / 対象 槍/馬/器/騎 / 攻撃 = （部隊移動速度÷32×100%) / 速度200%上昇。TR1: 除数31 速度210%。TR2: 除数30 速度220%。TR3: 除数28 速度230%。TR4: 除数26 速度240%。TR5: 除数24 速度250%。表示「攻撃：1%上昇」は式の結果が実際の攻撃。模倣・重複可。
+- **盗賊のあかし** (`とうぞくのあかし`): SS, LV10, 確率 +50% / 対象 自身 / 自身の持つ初期スキルを、通常攻撃／防御効果を1.1倍して模倣する / 確率 +100% / 対象 全 / 速度100%上昇。TR1: 1.1倍 速度130%。TR2: 1.12倍 速度180%。TR3: 1.15倍 速度250%。模倣不可。
+- **四至ノ神域** (`ししのしんいき`): SSS, LV10, 確率 +70% / 対象 自身 / 自身の持つ初期スキルを、通常攻撃／防御効果を1.25倍して模倣する。模倣不可。
+- **照闇騎行** (`しょうあんきこう`): SS, LV10, 対象 全 / 攻撃648%上昇 確率+100% / 速度250%上昇 確率+100%。TR1: 攻696% 速度260%。TR2: 攻768% 速度270%。TR3: 攻852% 速度280%。TR4: 攻948% 速度290%。TR5: 攻1056% 速度300%。表示648%は極限の位置だから1.2倍の数値（基本値540×1.2）。プールは648そのまま。模倣・重複可。
+- **炎牛武陣** (`えんぎゅうぶじん`): A, LV10, 確率 +100% / 対象 追加スキル / 追加スキルの速度効果が2倍となる（模倣不可）。
+- **神光征軍** (`しんこうせいぐん`): SS, LV10, 対象 全 / 全攻90%上昇 確率+100% / 全速400%上昇 確率+100%。模倣・重複可。
+- **喧嘩ボンバー** (`くぉーらるぼんばー`): S, LV10, 対象 全 / 攻撃470%上昇 確率+100% / 速度500%上昇 確率+100%。模倣・重複可。
+- **虎国ノ至賢** (`ここくのしけん`): A, LV10, 確率 +100% / 対象 馬/砲/器 / 攻撃540%上昇 速度100%上昇 / 対象兵科指揮時、自部隊の帰還時間が3分を超えるとき、3分で帰還できる（模倣不可）。表示540%は極限の位置だから1.2倍の数値（基本値450×1.2）。プールは540そのまま。
+- **紫電閃駆** (`しでんせんく`): S, LV10, 確率 +100% / 対象 追加スキル / 飛翔6 / 追加スキルの速度効果が2.5倍となる（模倣不可）。
+- **瞬刻無影** (`しゅんこくむよう`): S, LV10, 確率 +45% / 対象 部隊長 / 部隊長の初期スキルを通常攻撃／防御効果を1.1倍して模倣する / 確率 +100% / 対象 全 / 速度100%上昇。模倣不可。
+- **焔天滅刻** (`えんてんめっこく`): S, LV10, 撤退 / 追加スキルの攻撃・速度効果が2.5倍となる（模倣不可）。TR1: 2.6倍。TR2: 2.7倍。TR3: 2.8倍。TR4: 2.9倍。TR5: 3倍。模倣不可・重複不可（※1）。
+- **虎賁統帥** (`こほんとうすい`): SS, LV10, 確率 +100% / 対象 全 / 撤退 / 攻撃1130%上昇（基本値） 速度200%上昇（基本値） / 所属部隊の武将が持つスキルを無効化や発動率低下スキルから保護（覇道）。TR1: 攻1170% 速度210%。TR2: 攻1260% 速度220%。TR3: 攻1440% 速度230%。TR4: 攻1660% 速度240%。TR5: 攻1910% 速度250%。表示2825% = 基本値1130×2.5、表示速度500% = 基本値200×2.5（初期スキル焔天滅刻から）。参照データは基本値1130/200を記録。プールは表示値2825そのまま。2825×2.5は二重掛けでダメ。模倣・重複可。
 
 ---
 
