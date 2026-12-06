@@ -1,0 +1,168 @@
+{
+  "source": "Moka visual grounding, 2026-12-06",
+  "image": "Wada unit skill BACK (image-b556ecaf.png, 1098x1171)",
+  "scale": "ratio 0-1000, origin upper-left",
+  "rule": "画像処理はスキル名とLV/TRだけを読む。座標はヘッダーバー（ランク+スキル名+LV/TR）の位置。",
+  "map": [
+    {
+      "commander": "和田惟政",
+      "slot": 1,
+      "skill": "王導剣影",
+      "level": "TR1",
+      "x_min": 698,
+      "y_min": 106,
+      "x_max": 972,
+      "y_max": 133
+    },
+    {
+      "commander": "和田惟政",
+      "slot": 2,
+      "skill": "神屋楯比売命",
+      "level": "LV10",
+      "x_min": 698,
+      "y_min": 242,
+      "x_max": 972,
+      "y_max": 270
+    },
+    {
+      "commander": "和田惟政",
+      "slot": 3,
+      "skill": "朧雲ノ閃撃",
+      "level": "LV10",
+      "x_min": 698,
+      "y_min": 295,
+      "x_max": 972,
+      "y_max": 323
+    },
+    {
+      "commander": "和田惟政",
+      "slot": 4,
+      "skill": "星神闘覇",
+      "level": "LV10",
+      "x_min": 698,
+      "y_min": 350,
+      "x_max": 972,
+      "y_max": 378
+    },
+    {
+      "commander": "結城秀康",
+      "slot": 1,
+      "skill": "覇槍ノ武威",
+      "level": "LV10",
+      "x_min": 23,
+      "y_min": 581,
+      "x_max": 306,
+      "y_max": 611
+    },
+    {
+      "commander": "結城秀康",
+      "slot": 2,
+      "skill": "神羅聖域",
+      "level": "LV10",
+      "x_min": 23,
+      "y_min": 719,
+      "x_max": 306,
+      "y_max": 748
+    },
+    {
+      "commander": "結城秀康",
+      "slot": 3,
+      "skill": "破軍騎行",
+      "level": "TR1",
+      "x_min": 23,
+      "y_min": 777,
+      "x_max": 306,
+      "y_max": 806
+    },
+    {
+      "commander": "結城秀康",
+      "slot": 4,
+      "skill": "飛龍衝天",
+      "level": "LV10",
+      "x_min": 23,
+      "y_min": 833,
+      "x_max": 306,
+      "y_max": 861
+    },
+    {
+      "commander": "織田信長",
+      "slot": 1,
+      "skill": "冥界ノ覇神",
+      "level": "LV10",
+      "x_min": 350,
+      "y_min": 578,
+      "x_max": 648,
+      "y_max": 608
+    },
+    {
+      "commander": "織田信長",
+      "slot": 2,
+      "skill": "万里嵐壁",
+      "level": "LV10",
+      "x_min": 350,
+      "y_min": 730,
+      "x_max": 648,
+      "y_max": 758
+    },
+    {
+      "commander": "織田信長",
+      "slot": 3,
+      "skill": "飛炎剣風",
+      "level": "LV10",
+      "x_min": 350,
+      "y_min": 783,
+      "x_max": 648,
+      "y_max": 812
+    },
+    {
+      "commander": "織田信長",
+      "slot": 4,
+      "skill": "戦陣 無縫",
+      "level": "LV10",
+      "x_min": 350,
+      "y_min": 833,
+      "x_max": 648,
+      "y_max": 861
+    },
+    {
+      "commander": "浅井長政",
+      "slot": 1,
+      "skill": "夜叉殺界",
+      "level": "LV10",
+      "x_min": 695,
+      "y_min": 574,
+      "x_max": 972,
+      "y_max": 602
+    },
+    {
+      "commander": "浅井長政",
+      "slot": 2,
+      "skill": "日輪ノ選剣",
+      "level": "LV10",
+      "x_min": 695,
+      "y_min": 712,
+      "x_max": 972,
+      "y_max": 738
+    },
+    {
+      "commander": "浅井長政",
+      "slot": 3,
+      "skill": "天限ノ麒麟",
+      "level": "LV10",
+      "x_min": 695,
+      "y_min": 766,
+      "x_max": 972,
+      "y_max": 791
+    },
+    {
+      "commander": "浅井長政",
+      "slot": 4,
+      "skill": "遁世影武者",
+      "level": "LV10",
+      "x_min": 695,
+      "y_min": 818,
+      "x_max": 972,
+      "y_max": 844
+    }
+  ]
+}
