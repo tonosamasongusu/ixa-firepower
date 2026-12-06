@@ -153,7 +153,7 @@ For each 2-image (FRONT + BACK) unit run, structure the report cleanly using thi
 - **Granted 無尽 is separate:** 幻王ノ采配 grants 無尽 to all extreme skills in the unit — that is a unit-composition condition, NOT the skill's own attribute. A skill with 無尽：0 in the extreme slot still gets ×2 when 幻王ノ采配 grants it 無尽. Do not confuse the skill's own 無尽 with granted 無尽.
 
 
-The full reference data is in the master reference (`ixa-reference.json`, skill_master, 166 entries as of 2026-12-06).
+The full reference data is in the master reference (`skill-reference-attack-only-2026-12-06.json`, 231 skill+level entries as of 2026-12-06, generated from `ixa-reference.json` skill_master).
 
 ### Cost-skill table (SEPARATE table — cost skills use a formula, not fixed attack%)
 Cost skills are ALL separate from the main reference table. They refer to the unit cost (部隊コスト) and use a formula, so they have their own table. This table is attached to the prompt separately.
