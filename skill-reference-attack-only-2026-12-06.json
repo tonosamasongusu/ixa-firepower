@@ -1,6 +1,6 @@
 {
   "description": "IXA reference skill data for image processing. Fields only: skill name, LV/TR, attack%. Decimal (2 decimal places valid), NOT integer. Generated from ixa-reference.json skill_master, 2026-12-06. Skills with no attack% (defense-only, no-attack, effect unknown, cost-formula, Stage 2 formula) have no row. Displayed values are used as-is in the pool; do NOT re-apply multipliers (extreme x1.2, 焔天滅刻 x2.5) to displayed values (fina 2026-12-06).",
-  "count": 231,
+  "count": 240,
   "skills": [
     {
       "skill": "万界神謀",
@@ -803,6 +803,11 @@
       "attack_pct": 92.0
     },
     {
+      "skill": "絶技兵術",
+      "level": "LV10",
+      "attack_pct": 390.0
+    },
+    {
       "skill": "絶無灰尽",
       "level": "LV10",
       "attack_pct": 1010.0
@@ -831,6 +836,11 @@
       "skill": "絶無灰尽",
       "level": "TR5",
       "attack_pct": 1530.0
+    },
+    {
+      "skill": "縮地",
+      "level": "TR1",
+      "attack_pct": 0.0
     },
     {
       "skill": "虎国ノ至賢",
@@ -1118,9 +1128,19 @@
       "attack_pct": 132.0
     },
     {
+      "skill": "飛天ノ閃剣",
+      "level": "TR3",
+      "attack_pct": 1090.0
+    },
+    {
       "skill": "飛将ノ武略",
       "level": "LV10",
       "attack_pct": null
+    },
+    {
+      "skill": "飛幻忍術",
+      "level": "LV10",
+      "attack_pct": 394.0
     },
     {
       "skill": "飛龍衝天",
