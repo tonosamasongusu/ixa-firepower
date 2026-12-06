@@ -2,6 +2,7 @@
 Written by Gemini in the "Sengoku IXA Handover" chat, 2026-12-06 (revised version, with the available-libraries clause in section 3).
 Part of 標準1 (Standard No. 1). Saved verbatim as returned.
 Updated by Moka 2026-12-06 (v2): reference-data-only image processing rules (fina 2026-12-06).
+Updated by Moka 2026-12-06 (v2.1): mask-before-processing rule + "Do NOT read" list (兵科適正 not read, not masked; 指揮兵数 needed) + 龍文絶砲/転歌/天鷹炯眼/覇界ノ天虎LV1 added (fina 2026-12-06).
 
 ---
 
@@ -20,15 +21,25 @@ You are operating as a Sengoku IXA unit image-recognition and collation assistan
   - **Selection rule:** Include a seat only if a formula or condition evaluates it (for example, rank-band conditions such as skills of rank A or above, subjugation gauge multipliers, or cost-dependent skill formulas).
 - **Skill Rank Ladder (strict order for band comparisons):**
   `F < E < D < C < B < A < S < SS < SSS`
+- **Do NOT read (parts to skip):**
+  - **兵科適正 (troop aptitude grades)** — do NOT read the aptitude grades (the A/S/SS icons for 槍/弓/馬/器 etc.). They are NOT used in this calculation. Do not spend effort reading them, do not report them, and do not mark them UNREADABLE.
+  - **Mask rule for aptitude:** Do NOT mask out the aptitude area. The mask covers ONLY the card portraits (artwork). The aptitude icons stay visible in the image because they may be used someday — they are simply not read now.
+  - **What IS needed from the FRONT image:** 指揮兵数 (command troop count) is needed. Read the troop type + count (e.g. 雑賀衆 6100/7300) for each card.
 
 ---
 
 ## 2. Extraction & Collation Discipline
 - **Reference data is the ONLY source for image processing （参照データだけが画像処理の元）:** The reference data (skill dictionary / master reference) is the sole origin for image processing. All values (activation rate, target, effects) come from the reference data, not from reading the image. The image identifies WHICH skill (by name + level); the reference data supplies all details.
+- **Mask before image processing （画像処理の前にマスクする）:** Before image processing, the image is masked: the card portraits (artwork) are whited out, so processing focuses on the data (numbers and text). The mask covers ONLY the portraits. It does NOT cover: numbers, text, names, stats, costs, troop counts （指揮兵数）, gauges, rank badges, orb/cost icons, or aptitude icons. The aptitude icons stay visible (they may be used someday) but are NOT read now (see §1 "Do NOT read").
 - **Image processing reads ONLY skill name + LV/TR:** From the image, read only the skill name and the level (LV/TR) at the specified coordinates. Do NOT read effect values, activation rates, targets, or other details from the image — those come from the reference data. 兵站 (supply/logistics) and other target details do NOT need to be read from the image.
 - **Kanji candidates come ONLY from the reference data:** When reading kanji, the candidates are ONLY the kanji that appear in the reference data (skill names, commander names, etc.), NOT a general kanji range (e.g. JIS X 0208). If a character does not match any kanji in the reference data, mark it `NO MATCH` / `UNREADABLE` — never force-fit a character from a general charset, never guess, never substitute a similar-looking kanji. This replaces the JIS range check: the candidate set is the reference data itself. Using only the reference data as candidates is also faster (smaller set to match against).
 - **Read from the specified coordinates:** The reading locations are fixed and specified by coordinates (see §3). Read the skill name + LV/TR from the coordinate-specified header bars. The headers stay visible even when the skill list is folded/collapsed — the detail text below may be hidden, but the name + level in the header is always readable.
 - **Collate with the reference text:** After reading a skill name + LV/TR from the coordinates, collate it against the reference data (skill dictionary / master reference). With the skill name + LV/TR, the values can be substituted from the reference data (skill name + level is the key; the reference supplies activation, target, effects, TR ladder).
+- **Value lookup chain (applies to all 16 skill slots):** For EACH of the 16 skill slots (Card 1–4 × Slot 1–4), follow this chain: **初期スキル (initial skill) > 参照LV/TR (reference LV/TR) > 攻撃% (attack %)**. Start from the skill read from the image, look up its LV/TR in the reference data, then take the attack % (and defense %, destruction %, activation rate, target) from the skill data. Do this for all 16 slots, one by one. The numbers come from the skill data, never from reading the image.
+- **Collate BEFORE substituting:** After bringing the 16 skills from the image processing extraction, FIRST collate whether the skill name from the image extraction matches the skill name in the reference data. ONLY after the skill name matches (EXACT MATCH) do you substitute the values from the skill data. If the skill name does NOT match, mark it NO MATCH and do NOT substitute any values. Never substitute values for a skill whose name has not been collated and matched.
+- **Calculation formula substitution frames （計算式の代入部分）:** The calculation formula substitutes values into these frames: **16 skills + 部隊内 (within-unit) + 自部隊 (own unit) + 自軍 (own army) + 名声 (fame)**. The 16 skills each contribute their substituted values to the pool. Within-unit, own-unit, and own-army effects are substituted from the skill data. **名声 (fame) is fixed at 1.05 for now; someday fame will also be substituted** with the actual measured value (e.g. Hideyoshi/Kanbei units measured 1.0342).
+- **Pre-Stage 1 — cost-skill processing （第1の前 コストスキル処理）:** Cost skills alone refer to the unit cost (部隊コスト), so they are a SEPARATE process that comes BEFORE Stage 1. Cost skills (閃裂討鬼, 覇王征軍, 西国ノ覇将, 天焉相克, 猛火ノ追撃, 歴然ノ妙策, 導鬼刹界, 花吹雪, 鈴鳴り武者, 古龍逆鱗) use the formula: value = BASE + ((COST^6)/(16^6))×25, where COST = the unit's effective total cost. Compute the unit cost first (card costs + adjustments: 天鷹炯眼/龍文絶砲 +3, 無尽 −0.5 each, etc.), then apply the cost-skill formula to get the attack%. This happens before Stage 1's value substitution, because Stage 1 needs the cost-skill attack% values.
+- **Final step — substitute the CHANGED numbers into the calculation formula （最後に変化した数値を計算式に代入）:** After Stage 2 processing (special conditions that change during battle), substitute the CHANGED numbers into the calculation formula. The calculation uses the Stage 2-adjusted values, not the Stage 1 raw values. For example, 万雄覇皇's 全攻 is (弓騎馬武将数 × coefficient)% after Stage 2 — that changed number goes into the formula.
 - **Visual pixels first:** Read what is actually visible in the image pixels before consulting the skill dictionary or reference crops. Never let a dictionary entry or expected skill name force or bias a visual reading.
 - **Class badges are images, not text — judge by color and shape:** A class badge is an icon image. Identify it by the whole icon's fixed color scheme and shape, never by reading the glyph inside it as a character — focusing on the glyph is what produces misreads (the `将` badge's stylized gold glyph is repeatedly misread as `特`). The colors are fixed per class: for example, `将` is a rust-red / dark red-brown badge carrying a black device with a red circle and a gold glyph. If an icon's colors and shape do not match a known class badge, report the icon as seen (its colors and shape) instead of naming a character.
 - **Whole-string exact collation:** Match skill names as complete strings against the dictionary and against reference crop images.
@@ -81,7 +92,190 @@ For each 2-image (FRONT + BACK) unit run, structure the report cleanly using thi
 
 ## 6. Skill Name Dictionary (Whole-String Collation Reference)
 
-The full reference data is in the master reference (`ixa-reference.json`, skill_master, 149 entries as of 2026-12-06). The entries below are the original 21 plus the skills added 2026-12-06 that are most used. When a skill is not in this section, look it up in the master reference by skill name + LV/TR.
+The full reference data is in the master reference (`ixa-reference.json`, skill_master, 154 entries as of 2026-12-06).
+
+### Cost-skill table (SEPARATE table — cost skills use a formula, not fixed attack%)
+Cost skills are ALL separate from the main reference table. They refer to the unit cost (部隊コスト) and use a formula, so they have their own table. This table is attached to the prompt separately.
+
+
+Cost skills use a formula, NOT a fixed attack%. Formula: value = BASE + ((COST^6)/(16^6))×25. COST = unit's effective total cost. Decimal (2 decimal places valid), NOT integer.
+
+| スキル名 | BASE | 備考 |
+|---|---|---|
+| 閃裂討鬼 | 50 | LV10 |
+| 覇王征軍 | 25 | LV10 |
+| 西国ノ覇将 | 30 | LV10 |
+| 天焉相克 | 30 | LV10 |
+| 猛火ノ追撃 | 45 | LV10 |
+| 歴然ノ妙策 | 25 | LV10 = 25+term. TR1 = 50+term+100. TR2 = TR1. TR3 = 50+term+160. TR4 = 50+term+300. TR5 = TR4. Own cost adjustments: LV10 +0.5 / TR1 +0.5 / TR2 +0.6 / TR3 +0.7 / TR4 +0.8 / TR5 +1.0. |
+| 導鬼刹界 | 15 | LV10 |
+| 花吹雪 | 15 | LV10 [逆算のみ] |
+| 鈴鳴り武者 | 15 | LV10 [逆算のみ] |
+| 古龍逆鱗 | 20 | LV10 [逆算のみ] |
+
+## Cost adjustments (applied to COST before the formula)
+- 天鷹炯眼 / 龍文絶砲: holder's cost counted as +3 when a skill's effect depends on commander cost or unit total cost.
+- 紅蓮ノ闘神: +1, defense part only.
+- 無尽: −0.5 unit cost per 無尽 held (2 = −1.0).
+- 黎天烈光: +2 applied to the summed unit total.
+- 冥神静謐 (unit cost −X): does NOT affect cost-based skill calculations.
+- 怪童冥滅: basis is the sum of card-notated commander costs vs the unit's self-junction cost.
+- 凶天殺界 / 救世ノ法軍 / 六冥緋侠ノ神謀 / 妖魅魔眼: basis = commander cost (post-limit-break); 天鷹炯眼-type and 無双英傑-type skills excluded; on imitation, the imitated commander's cost is used.
+
+## Full 0.1-step table
+`~/workspace/ixa/cost-skill-table-0.1-2026-12-06.csv` — COST 10.0–50.0 at 0.1 steps, 401 rows, 15 skill columns. Verified: official cells C=32 覇王征軍 1625.00 / 閃裂討鬼 1650.00, C=24 覇王征軍 309.77. Table value at C=33 is 1974.44, panel shows 1974.43 (layer difference, fina confirmed).
+
+
+### Simplified reference table (skill name / LV-TR / attack% ONLY)
+For image processing, the reference skill data needs ONLY these 3 fields: skill name, LV/TR, attack%. Decimal (valid to 2 decimal places), NOT integer. Skills with no attack% (defense-only, no-attack, effect unknown, cost-formula, Stage 2 formula) have no row — do NOT substitute a value for them.
+
+| スキル名 | LV/TR | 攻撃% |
+|---|---|---|
+| 万界神謀 | TR5 | 1200.0 |
+| 勇冠三軍 | LV10 | 60.0 |
+| 十三ノ奇跡 | TR5 | 420.0 |
+| 十束ノ神域 | LV10 | 320.0 |
+| 十束ノ神域 | TR1 | 420.0 |
+| 十束ノ神域 | TR2 | 540.0 |
+| 十束ノ神域 | TR3 | 680.0 |
+| 十束ノ神域 | TR4 | 830.0 |
+| 十束ノ神域 | TR5 | 980.0 |
+| 千里必勝ノ神算 | LV10 | 1212.0 |
+| 千里必勝ノ神算 | TR1 | 1070.0 |
+| 千里必勝ノ神算 | TR2 | 1190.0 |
+| 千里必勝ノ神算 | TR3 | 1370.0 |
+| 千里必勝ノ神算 | TR4 | 1600.0 |
+| 千里必勝ノ神算 | TR5 | 1870.0 |
+| 壬生ノ狼牙 | TR2 | 600.0 |
+| 壬生ノ狼牙 | TR3 | 670.0 |
+| 壬生ノ狼牙 | TR4 | 750.0 |
+| 壬生ノ狼牙 | TR5 | 840.0 |
+| 天逆ノ冥牙 | TR1 | 1120.0 |
+| 天逆ノ冥牙 | TR2 | 1200.0 |
+| 天逆ノ冥牙 | TR3 | 1320.0 |
+| 天逆ノ冥牙 | TR4 | 1440.0 |
+| 天逆ノ冥牙 | TR5 | 1570.0 |
+| 天鷹炯眼 | LV10 | 116.0 |
+| 布刀玉ノ策 | TR1 | 1164.0 |
+| 布刀玉ノ策 | TR2 | 1236.0 |
+| 布刀玉ノ策 | TR3 | 1380.0 |
+| 布刀玉ノ策 | TR4 | 1560.0 |
+| 布刀玉ノ策 | TR5 | 1824.0 |
+| 幻王ノ采配 | LV10 | 360.0 |
+| 幻王ノ采配 | TR1 | 400.0 |
+| 幻王ノ采配 | TR2 | 475.0 |
+| 幻王ノ采配 | TR3 | 585.0 |
+| 幻王ノ采配 | TR4 | 730.0 |
+| 幻王ノ采配 | TR5 | 920.0 |
+| 影王絶技 | LV10 | 440.0 |
+| 影王絶技 | TR1 | 490.0 |
+| 影王絶技 | TR2 | 630.0 |
+| 影王絶技 | TR3 | 920.0 |
+| 影王絶技 | TR4 | 1280.0 |
+| 影王絶技 | TR5 | 1510.0 |
+| 心月ノ加護 | TR3 | 640.0 |
+| 心月ノ加護 | TR4 | 800.0 |
+| 心月ノ加護 | TR5 | 800.0 |
+| 戦華雄渾 | TR1 | 145.0 |
+| 戦華雄渾 | TR2 | 150.0 |
+| 戦華雄渾 | TR3 | 160.0 |
+| 戦華雄渾 | TR4 | 175.0 |
+| 戦華雄渾 | TR5 | 195.0 |
+| 星神闘覇 | LV10 | 740.0 |
+| 星神闘覇 | TR1 | 800.0 |
+| 星神闘覇 | TR2 | 920.0 |
+| 星神闘覇 | TR3 | 1130.0 |
+| 星神闘覇 | TR4 | 1370.0 |
+| 星神闘覇 | TR5 | 1660.0 |
+| 智絶千算 | LV10 | 680.0 |
+| 智絶千算 | TR1 | 750.0 |
+| 智絶千算 | TR2 | 910.0 |
+| 智絶千算 | TR3 | 1130.0 |
+| 智絶千算 | TR4 | 1400.0 |
+| 智絶千算 | TR5 | 1730.0 |
+| 朧雲ノ閃撃 | LV10 | 170.0 |
+| 武天蜻蛉切 | TR1 | 880.0 |
+| 武天蜻蛉切 | TR2 | 1000.0 |
+| 武天蜻蛉切 | TR3 | 1150.0 |
+| 武天蜻蛉切 | TR4 | 1320.0 |
+| 武天蜻蛉切 | TR5 | 1570.0 |
+| 流運水将 | LV10 | 530.0 |
+| 流運水将 | TR1 | 600.0 |
+| 流運水将 | TR2 | 740.0 |
+| 流運水将 | TR3 | 930.0 |
+| 流運水将 | TR4 | 1150.0 |
+| 流運水将 | TR5 | 1410.0 |
+| 清賢ノ遊姫 | LV10 | 140.0 |
+| 灼槍不褪 | TR2 | 570.0 |
+| 灼槍不褪 | TR3 | 640.0 |
+| 灼槍不褪 | TR4 | 720.0 |
+| 灼槍不褪 | TR5 | 810.0 |
+| 炎統極刃 | TR2 | 1410.0 |
+| 炎統極刃 | TR3 | 1929.0 |
+| 炎統極刃 | TR4 | 2830.0 |
+| 炎統極刃 | TR5 | 4400.0 |
+| 牙突・弐式 | LV10 | 1020.0 |
+| 牙突・弐式 | TR1 | 1060.0 |
+| 牙突・弐式 | TR2 | 1130.0 |
+| 牙突・弐式 | TR3 | 1210.0 |
+| 牙突・弐式 | TR4 | 1350.0 |
+| 牙突・弐式 | TR5 | 1550.0 |
+| 王導剣影 | TR1 | 307.69 |
+| 王導剣影 | TR2 | 1.0 |
+| 破軍騎行 | TR1 | 900.0 |
+| 破軍騎行 | TR2 | 1080.0 |
+| 破軍騎行 | TR3 | 1300.0 |
+| 神羅聖域 | LV10 | 900.0 |
+| 絶無灰尽 | LV10 | 1010.0 |
+| 絶無灰尽 | TR1 | 1055.0 |
+| 絶無灰尽 | TR2 | 1115.0 |
+| 絶無灰尽 | TR3 | 1200.0 |
+| 絶無灰尽 | TR4 | 1340.0 |
+| 絶無灰尽 | TR5 | 1530.0 |
+| 西覇冠軍 | TR2 | 610.0 |
+| 西覇冠軍 | TR3 | 660.0 |
+| 西覇冠軍 | TR4 | 720.0 |
+| 西覇冠軍 | TR5 | 800.0 |
+| 覆天征軍 | LV10 | 900.0 |
+| 覆天征軍 | TR1 | 950.0 |
+| 覆天征軍 | TR2 | 1020.0 |
+| 覆天征軍 | TR3 | 1110.0 |
+| 覆天征軍 | TR4 | 1230.0 |
+| 覆天征軍 | TR5 | 1380.0 |
+| 覇槍ノ武威 | LV10 | 200.0 |
+| 覇槍ノ武威 | TR1 | 280.0 |
+| 覇槍ノ武威 | TR2 | 400.0 |
+| 覇槍ノ武威 | TR3 | 550.0 |
+| 覇槍ノ武威 | TR4 | 730.0 |
+| 覇槍ノ武威 | TR5 | 940.0 |
+| 覇界ノ天虎 | LV1 | 330.0 |
+| 覇界ノ天虎 | LV10 | 1000.0 |
+| 開闢ノ逆鉾 | TR1 | 350.0 |
+| 開闢ノ逆鉾 | TR2 | 450.0 |
+| 開闢ノ逆鉾 | TR3 | 560.0 |
+| 開闢ノ逆鉾 | TR4 | 680.0 |
+| 開闢ノ逆鉾 | TR5 | 810.0 |
+| 雄武英略 | TR2 | 750.0 |
+| 雄武英略 | TR3 | 1020.0 |
+| 雄武英略 | TR4 | 1380.0 |
+| 雄武英略 | TR5 | 1790.0 |
+| 雄飛新世 | LV10 | 30.0 |
+| 雄飛新世 | TR3 | 35.0 |
+| 雄飛新世 | TR4 | 37.0 |
+| 雄飛新世 | TR5 | 40.0 |
+| 青葉ノ仁王 | LV10 | 132.0 |
+| 飛龍衝天 | LV10 | 240.0 |
+| 鼎不死巴 | TR1 | 380.0 |
+| 鼎不死巴 | TR2 | 540.0 |
+| 鼎不死巴 | TR3 | 710.0 |
+| 鼎不死巴 | TR4 | 890.0 |
+| 鼎不死巴 | TR5 | 1100.0 |
+| 龍文絶砲 | LV10 | 420.0 |
+| 龍驤虎躍 | TR2 | 1248.0 |
+| 龍驤虎躍 | TR3 | 1440.0 |
+
+
+The entries below are the original 21 plus the skills added 2026-12-06 that are most used. When a skill is not in this section, look it up in the master reference by skill name + LV/TR.
 
 - **乱世ノ歸人** (`らんせのとつぎびと`): 確率 +50% / 対象 部隊長 / 所属部隊の部隊長が持つ模倣可能な初期スキルを模倣する / 卓越: 追加確率30%で通常攻撃・防御効果を1.2倍して模倣する。Note: the panel glyph can look like 帰; the official name is 歸.
 - **覇界ノ天虎** (`はかいのてんこ`): SSS, 確率 +100% / 対象 全 / 覇道 / 攻撃 1000%上昇 / 追加・極限 x2.5 / 模倣不可.
@@ -93,7 +287,7 @@ The full reference data is in the master reference (`ixa-reference.json`, skill_
 - **開闢ノ逆鉾** (`かいびゃくのさかほこ`) LV10: 確率 +100% / 対象 全 / 攻撃 254%上昇 / 卓越: 攻撃戦闘時、追加確率30%で自部隊の兵士被害が15%減少 (部隊内重複上限2・模倣不可).
 - **開闢ノ逆鉾** (`かいびゃくのさかほこ`) TR1: 確率 +100% / 対象 全 / 攻撃 350%上昇 / 卓越: 攻撃戦闘時、追加確率40%で自部隊の兵士被害が16%減少 (部隊内重複上限2・模倣不可).
 - **至天ノ御剣** (`してんのみつるぎ`): 確率 +70% / 対象 自身 / 自身の持つ初期スキルを模倣する / 卓越: 追加確率30%で通常攻撃・防御効果を1.3倍して模倣する.
-- **雄飛新世** (`ゆうひしんせい`): 確率 +37% / 対象 砲/器 / 覇道 / 対象兵科を指揮した戦闘時、部隊総攻撃力が33%上昇 (模倣不可).
+- **雄飛新世** (`ゆうひしんせい`): 確率 +37% / 対象 砲/器 / 覇道 / 対象兵科を指揮した戦闘時、部隊総攻撃力が30%上昇 (模倣不可). LV10: 30%. TR3: 35%. TR4: 37%. TR5: 40%.
 - **八界経略** (`はっかいけいりゃく`): 確率 +100% / 対象 槍/弓/砲/器 / 攻撃 420%上昇 防御 420%上昇 / 部隊内武将スキル発動率+15%、卓越追加確率+50% (模倣不可・特殊効果は自部隊内では重複不可).
 - **万界神謀** (`ばんかいしんぼう`): 確率 +100% / 対象 全 / 攻撃 1090%上昇 防御 1090%上昇 / 部隊内武将スキル発動率+28%、卓越追加確率+85% (模倣不可・特殊効果は自部隊内では重複不可).
 - **喰代ノ梟忍** (`ほおじろのきょうにん`): 確率 +45% / 対象 全 / 攻撃 84%上昇 / 自部隊同時攻撃時、部隊総コストからこの武将分を除外 (模倣・重複不可).
@@ -123,6 +317,10 @@ The full reference data is in the master reference (`ixa-reference.json`, skill_
 - **万里嵐壁** (`ばんりらんぺき`): SS, LV10, 確率 +66% / 対象 全 / 防御500%上昇 / 敵軍部隊数×100%を防御効果に加算。模倣不可。
 - **飛龍衝天** (`ひりゅうしょうてん`): SS, LV10, 確率 +45% / 対象 全 / 攻撃240%上昇 飛翔15 / （9×防御参加武将数）%を攻撃効果に加算。模倣不可。
 - **流運水将** (`りゅううんすいしょう`): S, LV10, 確率 +100% / 対象 全 / 攻撃530%上昇 防御530%上昇 / 部隊内武将のレアリティA以下のスキル発動率+40%、S以上のスキル発動率+20%が基本値（部隊長かつ初期スキル時のみスキル発動率加算効果2倍）。模倣不可・重複不可。
+- **龍文絶砲** (`りゅうぶんぜっぽう`): S, LV10, 確率 +60% / 対象 槍/弓/砲/器 / 攻撃420%上昇 防御420%上昇 / 部隊内で武将コストが武将スキルに影響するとき、この武将のコストを+3で計算（特殊効果は部隊内重複不可）。模倣・重複可。
+- **転歌** (`てんか`): A, LV10, 確率 +80% / 対象 部隊長 / 効果は未確認。模倣不可。
+- **天鷹炯眼** (`てんようけいがん`): S, LV10, 確率 +24% / 対象 全 / 攻撃116%上昇 防御116%上昇 / 部隊内で武将コストが武将スキルに影響するとき、この武将のコストを+3で計算（特殊効果は部隊内重複不可）。重複不可。
+- **覇界ノ天虎** (`はかいのてんこ`) LV1: 攻撃330%上昇。LV10: 攻撃1000%上昇。SSS, 確率 +100% / 対象 全 / 覇道 / 追加・極限スキルの攻撃・破壊効果が1.2倍になる（模倣不可）。
 
 ---
 
