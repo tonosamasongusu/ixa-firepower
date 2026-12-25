@@ -139,7 +139,7 @@ function readFront(bmp){
    if(x1-x0+1<=3&&ymin>=8)continue;
    let best=[1,null];
    for(const[d,items]of Object.entries(DATA.digits))for(const t of items){
-    let sum=0;for(let yy=0;yy<25;yy++)for(let xx=0;xx<10;xx++){const v=xx<=x1-x0?mask[yy][x0+xx]:0;sum+=Math.abs(v-t[yy][xx])}
+    let sum=0;for(let yy=0;yy<25;yy++)for(let xx=0;xx<10;xx++){const sx=x0+Math.floor(xx*(x1-x0+1)/10),v=mask[yy][sx];sum+=Math.abs(v-t[yy][xx])}
     const score=sum/250;if(score<best[0])best=[score,d];
    }
    digits+=best[1];total+=best[0];count++;
