@@ -135,11 +135,11 @@ function readFront(bmp){
   const runs=[];let a=cols[0],b=cols[0];for(const c of cols.slice(1)){if(c>b+1){runs.push([a,b]);a=c}b=c}runs.push([a,b]);
   let digits='',total=0,count=0;
   for(const[x0,x1]of runs){
-   let ymin=99;for(let yy=0;yy<25;yy++)for(let xx=x0;xx<=x1;xx++)if(mask[yy][xx])ymin=Math.min(ymin,yy);
+   let ymin=99,ymax=-1;for(let yy=0;yy<25;yy++)for(let xx=x0;xx<=x1;xx++)if(mask[yy][xx]){ymin=Math.min(ymin,yy);ymax=Math.max(ymax,yy)}
    if(x1-x0+1<=3&&ymin>=8)continue;
    let best=[1,null];
    for(const[d,items]of Object.entries(DATA.digits))for(const t of items){
-    let sum=0;for(let yy=0;yy<25;yy++)for(let xx=0;xx<10;xx++){const sx=x0+Math.floor(xx*(x1-x0+1)/10),v=mask[yy][sx];sum+=Math.abs(v-t[yy][xx])}
+    let sum=0;for(let yy=0;yy<25;yy++)for(let xx=0;xx<10;xx++){const sx=x0+Math.floor(xx*(x1-x0+1)/10),sy=ymin+Math.floor(yy*(ymax-ymin+1)/25),v=mask[sy][sx];sum+=Math.abs(v-t[yy][xx])}
     const score=sum/250;if(score<best[0])best=[score,d];
    }
    digits+=best[1];total+=best[0];count++;
