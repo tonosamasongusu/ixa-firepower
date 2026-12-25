@@ -55,7 +55,7 @@ function orangeBars(img){
   while(stack.length){const q=stack.pop(),x=q%w,y=(q/w)|0;minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);
    for(const n of [q-1,q+1,q-w,q+w]){if(n<0||n>=mask.length||seen[n]||!mask[n])continue;if(Math.abs((n%w)-x)>1)continue;seen[n]=1;stack.push(n)}}
   const bw=maxx-minx+1,bh=maxy-miny+1;
-  if(bw>150&&bw/Math.max(bh,1)>7&&bw/Math.max(bh,1)<16)bars.push({x:minx,y:miny,w:bw,h:bh});
+  if(bw>80&&bw/Math.max(bh,1)>5&&bw/Math.max(bh,1)<16)bars.push({x:minx,y:miny,w:bw,h:bh});
  }
  return bars;
 }
@@ -120,9 +120,15 @@ function identify(tile){
  return{status:'hold',level,top:rank.slice(0,3)};
 }
 function readFront(bmp){
+ const raw=canvasOf(bmp),bars=orangeBars(pixels(raw));
  const canvas=document.createElement('canvas');canvas.width=1111;canvas.height=1191;
- canvas.getContext('2d').drawImage(bmp,0,0,1111,1191);
- const img=pixels(canvas),pos=window.attackPos||{x:490,y:181};
+ const ctx=canvas.getContext('2d');
+ if(bars.length>=4){
+  const top=bars.reduce((a,b)=>b.y<a.y?b:a,bars[0]),k=top.h/15;
+  ctx.drawImage(bmp,891-top.x/k,534-top.y/k,bmp.width/k,bmp.height/k);
+ }else ctx.drawImage(bmp,0,0,1111,1191);
+ const img=pixels(canvas),pos={x:490,y:181};
+ document.getElementById('attackPos').textContent=bars.length>=4?`位置：錨 ${bars.length}個から決定`:'位置：既定 490,181';
  const crop=document.getElementById('frontCrop');
  if(crop){const c=crop.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,660,630);c.drawImage(canvas,pos.x-70,pos.y-100,220,210,0,0,660,630)}
  const rows={cost:-72,troops:-36,unit_attack:0,unit_defense:36,unit_destruction:72},result={};
