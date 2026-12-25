@@ -22,9 +22,9 @@ td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{col
 </div>
 <section class="card" style="margin-top:14px">
 <div>表面画像で総攻撃力をタップ</div>
-<canvas id="attackPreview" width="1111" height="1191" style="width:100%;height:auto;background:#000;border-radius:10px;margin:8px 0"></canvas>
+<canvas id="attackPreview" width="1111" height="1191" style="width:min(100%,520px);height:auto;background:#000;border-radius:10px;margin:8px 0"></canvas>
 <div id="attackPos">位置：既定 490,181</div>
-<canvas id="frontCrop" width="660" height="630" style="width:100%;height:auto;background:#000;border-radius:10px;margin:8px 0"></canvas>
+<canvas id="frontCrop" width="660" height="630" style="width:min(100%,440px);height:auto;background:#000;border-radius:10px;margin:8px 0"></canvas>
 <label>総攻撃力（手入力があれば優先）<br>
 <input id="manualAttack" inputmode="numeric" placeholder="表面画像から自動読取" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label>
 </section>
@@ -199,7 +199,8 @@ run.onclick=async()=>{
  }catch(err){out.innerHTML='<p>保留: '+err.message+'</p>'}
 };
 
+try{const saved=JSON.parse(localStorage.getItem('attackPos'));if(saved){window.attackPos=saved;document.getElementById('attackPos').textContent=`位置：${saved.x},${saved.y}`}}catch(e){}
 const frontInput=document.getElementById('front'),attackPreview=document.getElementById('attackPreview');
 frontInput.addEventListener('change',async()=>{const f=frontInput.files[0];if(!f)return;const bmp=await createImageBitmap(f);attackPreview.getContext('2d').drawImage(bmp,0,0,1111,1191)});
-attackPreview.addEventListener('click',e=>{const r=attackPreview.getBoundingClientRect();const x=Math.round((e.clientX-r.left)*1111/r.width),y=Math.round((e.clientY-r.top)*1191/r.height);window.attackPos={x:x-45,y};document.getElementById('attackPos').textContent=`位置：${window.attackPos.x},${y}`});
+attackPreview.addEventListener('click',e=>{const r=attackPreview.getBoundingClientRect();const x=Math.round((e.clientX-r.left)*1111/r.width),y=Math.round((e.clientY-r.top)*1191/r.height);window.attackPos={x:x-45,y};localStorage.setItem('attackPos',JSON.stringify(window.attackPos));document.getElementById('attackPos').textContent=`位置：${window.attackPos.x},${y}`});
 </script></body></html>
