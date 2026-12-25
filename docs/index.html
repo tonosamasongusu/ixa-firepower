@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v34</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v35</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -130,7 +130,7 @@ function readFront(bmp){
  function readRow(y){
   const mask=[];
   for(let yy=y-12;yy<y+13;yy++){const row=[];for(let xx=pos.x;xx<pos.x+145;xx++){
-   const i=(yy*img.w+xx)*4;row.push((0.299*img.data[i]+0.587*img.data[i+1]+0.114*img.data[i+2])>150?1:0)}mask.push(row)}
+   const i=(yy*img.w+xx)*4;row.push((0.299*img.data[i]+0.587*img.data[i+1]+0.114*img.data[i+2])>180?1:0)}mask.push(row)}
   const cols=[];for(let x=0;x<145;x++)if(mask.some(r=>r[x]))cols.push(x);
   if(!cols.length)return{value:null,score:1,digits:''};
   const runs=[];let a=cols[0],b=cols[0];for(const c of cols.slice(1)){if(c>b+1){runs.push([a,b]);a=c}b=c}runs.push([a,b]);
