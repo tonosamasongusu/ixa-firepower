@@ -4,16 +4,16 @@
 <style>
 :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#f0f6fc;--muted:#9da7b3;--accent:#d4a017;--ok:#3fb950}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:980px;margin:auto;padding:16px}h1{font-size:28px;margin:8px 0}.sub{color:var(--muted);margin-bottom:16px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.drop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;min-height:180px;display:flex;flex-direction:column;justify-content:center;gap:10px}
-.drop img{max-width:100%;max-height:320px;object-fit:contain;border-radius:10px}input[type=file]{display:none}
+main{max-width:860px;margin:auto;padding:14px}h1{font-size:24px;margin:4px 0}.sub{color:var(--muted);margin-bottom:12px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;min-height:120px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.drop img{max-width:100%;max-height:180px;object-fit:contain;border-radius:10px}input[type=file]{display:none}
 button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;background:var(--accent);color:#111;font-size:18px;font-weight:800}
 .power{font-size:42px;font-weight:900;color:var(--accent);word-break:break-all}table{width:100%;border-collapse:collapse;margin-top:12px}
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力</h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v20</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -21,8 +21,8 @@ td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{col
 <label class="drop"><span>タップして選択</span><span class="muted">スキル画面・裏</span><img id="backPreview" hidden><input id="back" type="file" accept="image/*"></label></section>
 </div>
 <section class="card" style="margin-top:14px">
-<div id="attackPos">位置：既定 490,181</div>
-<canvas id="frontCrop" width="660" height="630" style="width:min(100%,440px);height:auto;background:#000;border-radius:10px;margin:8px 0"></canvas>
+<div id="attackPos">総攻撃力：錨から自動読取</div>
+<canvas id="frontCrop" width="660" height="630" style="width:min(100%,320px);height:auto;background:#000;border-radius:10px;margin:8px 0"></canvas>
 <label>総攻撃力（手入力があれば優先）<br>
 <input id="manualAttack" inputmode="numeric" placeholder="表面画像から自動読取" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label>
 </section>
@@ -126,7 +126,7 @@ function readFront(bmp){
   ctx.drawImage(bmp,891-top.x/k,534-top.y/k,bmp.width/k,bmp.height/k);
  }else ctx.drawImage(bmp,0,0,1111,1191);
  const img=pixels(canvas),pos={x:490,y:181};
- document.getElementById('attackPos').textContent=bars.length>=4?`位置：錨 ${bars.length}個から決定`:'位置：既定 490,181';
+ document.getElementById('attackPos').textContent=bars.length>=4?`位置：錨 ${bars.length}個から決定`:'総攻撃力：錨から自動読取';
  const crop=document.getElementById('frontCrop');
  if(crop){const c=crop.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,660,630);c.drawImage(canvas,pos.x-70,pos.y-100,220,210,0,0,660,630)}
  const rows={cost:-72,troops:-36,unit_attack:0,unit_defense:36,unit_destruction:72},result={};
