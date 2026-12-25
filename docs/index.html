@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v21</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v22</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -121,8 +121,8 @@ function readFront(bmp){
  const canvas=document.createElement('canvas');canvas.width=1111;canvas.height=1191;
  const ctx=canvas.getContext('2d');
  if(bars.length>=4){
-  const top=bars.reduce((a,b)=>b.y<a.y?b:a,bars[0]),k=top.h/15;
-  ctx.drawImage(bmp,891-top.x/k,534-top.y/k,bmp.width/k,bmp.height/k);
+  const top=bars.reduce((a,b)=>b.y<a.y?b:a,bars[0]),k=top.h/17;
+  ctx.drawImage(bmp,890-top.x/k,533-top.y/k,bmp.width/k,bmp.height/k);
  }else ctx.drawImage(bmp,0,0,1111,1191);
  const img=pixels(canvas),pos={x:490,y:181};
  document.getElementById('attackPos').textContent=bars.length>=4?`位置：錨 ${bars.length}個から決定`:'総攻撃力：錨から自動読取';
