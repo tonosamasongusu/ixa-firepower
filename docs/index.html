@@ -26,6 +26,8 @@ td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{col
 <input id="manualAttack" inputmode="numeric" placeholder="表面画像から自動読取" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label>
 <label>兵種（表面から自動読取、手動があれば優先）<br>
 <select id="manualTroop" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"><option value="">自動読取</option><option value="0">足軽</option><option value="1">長槍足軽</option><option value="2">武士</option><option value="3">国人衆</option><option value="4">弓足軽</option><option value="5">長弓兵</option><option value="6">弓騎馬</option><option value="7">海賊衆</option><option value="8">騎馬兵</option><option value="9">精鋭騎馬</option><option value="10">赤備え</option><option value="11">母衣衆</option><option value="12">破城鎚</option><option value="13">攻城櫓</option><option value="14">穴太衆</option><option value="15">大筒兵</option><option value="16">鉄砲足軽</option><option value="17">騎馬鉄砲</option><option value="18">焙烙火矢</option><option value="19">雑賀衆</option></select></label>
+<label>部隊移動速度（速度可変スキル用、手入力。例 802.6）<br>
+<input id="manualSpeed" inputmode="decimal" placeholder="王導剣影・獅子桂男ノ術など速度可変スキルがある場合に入力" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label>
 </section>
 <button id="run">戦闘力を表示</button>
 <section id="out" class="card" style="margin-top:16px" hidden></section>
@@ -392,7 +394,22 @@ function calculate(results,front){
  if(leaderRef&&leaderRef.excellence_per)excellenceProb+=leaderRef.excellence_per;
  const excellenceOn=excellenceProb>=100;
  const leaderBranchOk=branchOk(leaderRef);
- const leaderAttack=leaderRef?(leaderRef.attack_pct||0):0;
+ // Movement-speed-variable attack: 王導剣影 = speed/divisor*100
+ // (divisor LV10:40 TR1:39 TR2:37 TR3:35 TR4:33 TR5:30; TR2 at 802.6 -> 2169.18)
+ // 獅子桂男ノ術 = speed/75*100 (802.6 -> 1070.13, divisor derived from displayed value)
+ const movementSpeed=(front.movement_speed!=null&&front.movement_speed>0)?front.movement_speed:null;
+ const SPEED_DIVISORS={'王導剣影':{LV10:40,TR1:39,TR2:37,TR3:35,TR4:33,TR5:30},'獅子桂男ノ術':{LV10:75}};
+ const isSpeedSkill=e=>!!(e&&SPEED_DIVISORS[e.skill]&&SPEED_DIVISORS[e.skill][e.level]);
+ function effectiveAttack(e,slot){
+  if(!e)return 0;
+  if(isSpeedSkill(e)){
+   if(movementSpeed==null)return 0;
+   const v=Math.floor(movementSpeed/SPEED_DIVISORS[e.skill][e.level]*100*100)/100; // displayed value truncates to 2 decimals (2169.189 -> 2169.18)
+   return slot===3?v*1.2:v;
+  }
+  return slot===3?(e.extreme_attack_pct??e.attack_pct??0):(e.attack_pct||0);
+ }
+ const leaderAttack=effectiveAttack(leaderRef,0);
  const leaderExMult=(leaderRef&&leaderRef.excellence_mult)||1;
  let basePool=0,pool=0,finalCorr=0;const missing=[],appliedList=new Array(16).fill(null),notes=[];
  // 天導仁翼: 最終補正 = 4.3 × 無尽を持つ武将数 ×2（幻王部隊長時。係数1.344=fina確認）
@@ -407,6 +424,7 @@ function calculate(results,front){
  if(mujinOn)notes.push('幻王ノ采配（部隊長）: 無尽スキル攻撃×2（極限枠含む）');
  if(leaderRef&&leaderRef.excellence_mult&&!excellenceOn)notes.push('卓越確率'+excellenceProb+'%（100%未満のため卓越なしで計算）');
  if(!leaderBranchOk)notes.push('部隊長初期スキルは兵種対象外（初期＋模倣6枠=0）');
+ if(movementSpeed==null&&results.some(r=>isSpeedSkill(getRef(r))))notes.push('部隊移動速度が未入力のため速度可変スキル（王導剣影・獅子桂男ノ術など）は0で計算');
  for(let seat=0;seat<4;seat++){
   const seatResults=results.slice(seat*4,seat*4+4);
   const initial=getRef(seatResults[0]);
@@ -419,17 +437,26 @@ function calculate(results,front){
    if(branchOk(e))finalCorr+=(r.name==='天導仁翼'?(e.final_corr||0)*mujinCommanderCount*mujinCorrMult:(e.final_corr||0));
    let applied=0,base=0;
    if(e.mimic){
-    if(leaderBranchOk){
+    // 至天ノ御剣・八重言代主神: mimic own initial skill.
+    // 瞬刻無影 and the generic mimic skills: mimic leader initial skill.
+    // Coefficient (e.mimic: 至天1 / 瞬刻1.1 / 八重1) multiplies the copied initial attack.
+    const ownInitial=(r.name==='至天ノ御剣'||r.name==='八重言代主神');
+    const targetRef=ownInitial?initial:leaderRef;
+    const targetAttack=effectiveAttack(targetRef,0);
+    if(branchOk(targetRef)&&branchOk(e)){
      if(excellenceOn){
       const exp=holderDouble?2:1;
-      applied=leaderAttack*Math.pow(leaderExMult,exp)*Math.pow(e.mimic,exp);
+      const targetExMult=(targetRef&&targetRef.excellence_mult)||1;
+      // 至天ノ御剣 excellence: mimic at 1.3x instead of its normal coefficient 1
+      const coeff=r.name==='至天ノ御剣'?1.3:e.mimic;
+      applied=targetAttack*Math.pow(targetExMult,exp)*Math.pow(coeff,exp);
      }else{
-      applied=leaderAttack*e.mimic;
+      applied=targetAttack*e.mimic;
      }
     }
     base=applied;
    }else if(e.attack_pct!=null){
-    base=slot===3?(e.extreme_attack_pct??e.attack_pct):e.attack_pct;
+    base=effectiveAttack(e,slot);
     applied=branchOk(e)?base:0;
     if(applied&&e.excellence_mult&&excellenceOn){
      applied*=Math.pow(e.excellence_mult,holderDouble?2:1);
@@ -445,7 +472,7 @@ function calculate(results,front){
  const firepower=front.unit_attack*((pool+100)/100)*((100+finalCorr)/100)*fame;
  const displayUnit=Math.pow(10,Math.max(0,Math.floor(Math.log10(Math.max(firepower,1)))-4));const displayFirepower=Math.floor(firepower/displayUnit)*displayUnit;
  return{basePool,pool,finalCorr,firepower,displayFirepower,displayDiff:Math.round(firepower)-displayFirepower,
-        missing,appliedList,excellenceProb,excellenceOn,troopBit,
+        missing,appliedList,excellenceProb,excellenceOn,troopBit,movementSpeed,
         troopName:TROOP_NAMES[troopBit]||String(troopBit),notes};
 }
 for(const id of['front','back']){
@@ -462,13 +489,13 @@ run.onclick=async()=>{
  try{
   if(!front.files[0]||!back.files[0])throw new Error('表と裏、2枚の画像が必要です');
   const[frontBmp,backBmp]=await Promise.all([loadImage(front.files[0]),loadImage(back.files[0])]);
-  let frontValues;const manual=parseInt(document.getElementById('manualAttack').value.replace(/[^0-9]/g,''));const manualTroop=document.getElementById('manualTroop').value;try{frontValues=readFront(frontBmp);if(manual)frontValues.unit_attack=manual}catch(e){if(!manual)throw e;frontValues={unit_attack:manual,troopBit:null}}if(manualTroop!=='')frontValues.troopBit=parseInt(manualTroop);
+  let frontValues;const manual=parseInt(document.getElementById('manualAttack').value.replace(/[^0-9]/g,''));const manualTroop=document.getElementById('manualTroop').value;try{frontValues=readFront(frontBmp);if(manual)frontValues.unit_attack=manual}catch(e){if(!manual)throw e;frontValues={unit_attack:manual,troopBit:null}}if(manualTroop!=='')frontValues.troopBit=parseInt(manualTroop);const manualSpeed=parseFloat(document.getElementById('manualSpeed').value.replace(/,/g,''));if(manualSpeed>0)frontValues.movement_speed=manualSpeed;
   const results=backTiles(backBmp).map((t,i)=>identify(t,i%4));
   const calc=calculate(results,frontValues);
   const rows=results.map((r,i)=>`<tr><td>${Math.floor(i/4)+1}-${i%4+1}</td><td>${r.status}</td><td>${r.name||'-'}</td><td>${r.level||'-'}</td><td>${calc.appliedList[i]==null?'-':Math.round(calc.appliedList[i]*100)/100}</td></tr>`).join('');
   out.innerHTML=`<div class="muted">戦闘力（表示・上5桁切り捨て）</div><div class="power">${calc.displayFirepower.toLocaleString('ja-JP')}</div>
   <p>計算値 ${Math.round(calc.firepower).toLocaleString('ja-JP')}（表示との差 ${calc.displayDiff>=0?'+':''}${calc.displayDiff.toLocaleString('ja-JP')}、表示切り捨ての範囲内）</p>
-  <p>総攻撃力 ${frontValues.unit_attack.toLocaleString()} / 兵種 ${calc.troopName} / 適用pool ${Math.round(calc.pool*100)/100} / 基礎pool ${Math.round(calc.basePool*100)/100} / 最終補正 ${calc.finalCorr}% / 卓越確率 ${calc.excellenceProb}%</p>
+  <p>総攻撃力 ${frontValues.unit_attack.toLocaleString()} / 兵種 ${calc.troopName} / 適用pool ${Math.round(calc.pool*100)/100} / 基礎pool ${Math.round(calc.basePool*100)/100} / 最終補正 ${calc.finalCorr}% / 卓越確率 ${calc.excellenceProb}% / 移動速度 ${calc.movementSpeed==null?'未入力':calc.movementSpeed}</p>
   ${calc.notes.map(n=>'<p>'+n+'</p>').join('')}
   <p class="ok">LLM無し・端末内計算</p>
   <table><tr><th>席</th><th>状態</th><th>スキル</th><th>LV/TR</th><th>適用%</th></tr>${rows}</table>
