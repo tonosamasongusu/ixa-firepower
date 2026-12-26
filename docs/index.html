@@ -391,7 +391,10 @@ function calculate(results,front){
  const leaderAttack=leaderRef?(leaderRef.attack_pct||0):0;
  const leaderExMult=(leaderRef&&leaderRef.excellence_mult)||1;
  let basePool=0,pool=0,finalCorr=0;const missing=[],appliedList=new Array(16).fill(null),notes=[];
- if(mujinOn)notes.push('幻王ノ采配（部隊長）: 無尽スキル攻撃×2');
+ // 天導仁翼: 最終補正 = 4.3 × 無尽スキル総数（重複込み。幻王の極限付与分は数えない）
+ let mujinSkillCount=0;
+ for(const r of results){const e=getRef(r);if(e&&e.mujin)mujinSkillCount++}
+ if(mujinOn)notes.push('幻王ノ采配（部隊長）: 無尽スキル攻撃×2（極限枠含む）');
  if(leaderRef&&leaderRef.excellence_mult&&!excellenceOn)notes.push('卓越確率'+excellenceProb+'%（100%未満のため卓越なしで計算）');
  if(!leaderBranchOk)notes.push('部隊長初期スキルは兵種対象外（初期＋模倣6枠=0）');
  for(let seat=0;seat<4;seat++){
@@ -403,7 +406,7 @@ function calculate(results,front){
    if(r.status!=='match'){appliedList[idx]=0;return}
    const e=ref.get(r.name+'|'+r.level);
    if(!e){missing.push(r.name+' '+r.level);appliedList[idx]=0;return}
-   if(branchOk(e))finalCorr+=e.final_corr||0;
+   if(branchOk(e))finalCorr+=(r.name==='天導仁翼'?(e.final_corr||0)*mujinSkillCount:(e.final_corr||0));
    let applied=0,base=0;
    if(e.mimic){
     if(leaderBranchOk){
@@ -423,7 +426,7 @@ function calculate(results,front){
     }
     if(applied&&initial&&slot>0)applied*=(slot===3?(initial.mult_HQ||1):(initial.mult||1));
     if(applied&&seatResults[0].name==='縮地'&&(slot===1||slot===2))applied*=2.1;
-    if(applied&&mujinOn&&e.mujin)applied*=2;
+    if(applied&&mujinOn&&(e.mujin||slot===3))applied*=2; // 幻王: 全極限に無尽付与→極限枠も×2
    }
    basePool+=base;pool+=applied;appliedList[idx]=applied;
   });
