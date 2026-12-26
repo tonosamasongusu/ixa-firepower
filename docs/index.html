@@ -87,18 +87,55 @@ function titleBands(img,bar){
  }
  return merged.filter(r=>r[1]-r[0]+1>=15);
 }
+// Card layout at canonical scale (gauge width 198): top-right + bottom row of 3.
+// Pitch measured on full images: dx=369.5, dy=561.
+const GRID=[[2,0],[0,1],[1,1],[2,1]],GRID_DX=369.5,GRID_DY=561;
+function inferBars(img,bars){
+ // Complete the 4-card grid from 1-3 visible gauges (e.g. bottom gauges
+ // cropped out of the image while their skill tiles are still visible).
+ // Every assignment of observed bars to grid cells is tried; the grid whose
+ // cards actually contain 4 title bands each wins. A lone single-card image
+ // scores far below the threshold and stays on hold.
+ let best=null;
+ const used=[false,false,false,false],assign=[];
+ function rec(i){
+  if(i===bars.length){
+   let ox=0,oy=0;
+   bars.forEach((b,j)=>{ox+=b.x-GRID[assign[j]][0]*GRID_DX;oy+=b.y-GRID[assign[j]][1]*GRID_DY});
+   ox/=bars.length;oy/=bars.length;
+   let resid=0;
+   bars.forEach((b,j)=>{resid=Math.max(resid,Math.abs(b.x-(ox+GRID[assign[j]][0]*GRID_DX)),Math.abs(b.y-(oy+GRID[assign[j]][1]*GRID_DY)))});
+   if(resid>4)return;
+   const grid=GRID.map(([cx,cy])=>({x:Math.round(ox+cx*GRID_DX),y:Math.round(oy+cy*GRID_DY),w:198,h:19}));
+   let score=0;
+   for(const bar of grid){
+    score+=Math.min(titleBands(img,bar).length,4);
+    // Skill-tile area inside the image (the gauge bar itself may be cropped)
+    if(bar.x-111>=-20&&bar.x+189<=img.w+20&&bar.y-394>=-20&&bar.y-51<=img.h+20)score+=0.5;
+   }
+   score-=resid*0.01;
+   if(!best||score>best.score)best={score,grid};
+   return;
+  }
+  for(let c=0;c<4;c++){if(used[c])continue;used[c]=true;assign.push(c);rec(i+1);assign.pop();used[c]=false}
+ }
+ rec(0);
+ return best&&best.score>=12?best.grid:null;
+}
 function backTiles(bmp){
  let canvas=canvasOf(bmp),img=pixels(canvas),bars=orangeBars(img);
- if(bars.length<3)throw new Error(`保留: 錨が${bars.length}個`);
+ if(!bars.length)throw new Error('保留: 錨が0個');
  const k=198/median(bars.map(b=>b.w));
- if(Math.abs(k-1)>0.02){canvas=canvasOf(bmp,k);img=pixels(canvas);bars=orangeBars(img)}
- if(bars.length===3){
-  const ys=bars.map(b=>b.y);
-  if(Math.max(...ys)-Math.min(...ys)<50){
-   bars.push({x:Math.max(...bars.map(b=>b.x)),y:Math.min(...ys)-556,w:198,h:20});
-  }
+ if(Math.abs(k-1)>0.02){
+  canvas=canvasOf(bmp,k);img=pixels(canvas);
+  const scaled=orangeBars(img);
+  bars=scaled.length?scaled:bars.map(b=>({x:Math.round(b.x*k),y:Math.round(b.y*k),w:198,h:Math.round(b.h*k)}));
  }
- if(bars.length!==4)throw new Error('保留: 倍率補正後に錨がそろわない');
+ if(bars.length<4){
+  const inferred=inferBars(img,bars);
+  if(inferred)bars=inferred;
+ }
+ if(bars.length!==4)throw new Error(`保留: 錨が${bars.length}個（格子推定不可）`);
  bars.sort((a,b)=>Math.floor(a.y/100)-Math.floor(b.y/100)||a.x-b.x);
  const tiles=[];
  for(const bar of bars){
@@ -111,7 +148,7 @@ function backTiles(bmp){
  }
  return tiles;
 }
-function tilePixel(tile,x,y){const xx=tile.x+x,yy=tile.y+y,i=(yy*tile.img.w+xx)*4,d=tile.img.data;return[d[i],d[i+1],d[i+2]]}
+function tilePixel(tile,x,y){const xx=tile.x+x,yy=tile.y+y;if(xx<0||yy<0||xx>=tile.img.w||yy>=tile.img.h)return[255,255,255];const i=(yy*tile.img.w+xx)*4,d=tile.img.data;return[d[i],d[i+1],d[i+2]]}
 function ink(tile){
  const x0=20,h=19,w=249,gray=new Float32Array(h*w),vals=[];
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
