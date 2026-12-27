@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v47</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v48</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -267,7 +267,7 @@ function narrowNames(d){
  // Template crops are not uniformly aligned (some include the rank mark),
  // so the crop start is searched near the name ink start, but only with
  // cheap first/last cells.
- const starts=[];for(let s=Math.max(0,nameStart-18);s<=nameStart+4;s+=2)starts.push(s);
+ const starts=[];for(let s=Math.max(0,nameStart-18);s<=nameStart+24;s+=2)starts.push(s); // +24: A/S badge run may merge into nameStart in some browsers (牛鍋酒処 fina screen v47)
  if(!starts.length)starts.push(0);
  // Stage 1: length bucket (char count). Span minus level suffix (~40px
  // incl. gap) over char pitch (~18px); +-1 char tolerance.
@@ -662,7 +662,9 @@ function calculate(results,front,forceExcellence=false){
     // Coefficient (e.mimic: 至天1 / 瞬刻1.1 / 八重1) multiplies the copied initial attack.
     const ownInitial=(r.name==='至天ノ御剣'||r.name==='八重言代主神'||r.name==='四至ノ神域'||r.name==='天宇受売命');
     const targetRef=ownInitial?initial:leaderRef;
-    const targetAttack=effectiveAttack(targetRef,0);
+    // Mimic copies the initial skill's changed value (e.g. 王佐ノ指揮 doubled
+    // by 幻王ノ采配: 1140 -> 2280, then mimic coefficient applies; fina 2026-12-27).
+    const targetAttack=effectiveAttack(targetRef,0)*((mujinOn&&targetRef&&targetRef.mujin)?2:1);
     if(branchOk(targetRef)&&branchOk(e)){
      if(excellenceOn){
       const exp=(holderDouble&&!(targetRef&&targetRef.skill==='伏雷蒼樹'))?2:1; // 伏雷蒼樹は二重卓越不可
