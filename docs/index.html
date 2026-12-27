@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v38</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v39</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -219,46 +219,135 @@ function diffAt(d,start,t,limit=1){
  }
  return sum/(t.h*t.w);
 }
+// --- Narrowing matcher (fina design): length -> first/last -> middle ---
+// Full-template diff runs only for the final 1-2 candidate labels.
+// Stage 1 (length): label char-count bucket from the ink span; when the
+// span is unreliable (right-side text enters the window, span>180) all
+// lengths pass and stage 2 decides. Stage 2: first+last character cells.
+// Stage 3: middle cell only when the top candidates are close (margin
+// <0.035) or weak, re-ranking the top 6 down to 2 finalists.
+for(const t of DATA.names){
+ t.chars=[...t.label].length;
+ t.cellW=Math.max(8,Math.round(t.w/t.chars));
+}
+function diffCell(d,qx,t,tx,cw,limit=1){
+ if(qx<0||qx+cw>d.w||tx+cw>t.w)return 1;
+ let sum=0;const data=d.data,tf=t.f,maxSum=limit*t.h*cw;
+ for(let y=0;y<t.h;y++){
+  const qrow=y*d.w+qx,trow=y*t.w+tx;
+  for(let x=0;x<cw;x++)sum+=Math.abs(data[qrow+x]-tf[trow+x]);
+  if(sum>maxSum)return sum/(t.h*cw);
+ }
+ return sum/(t.h*cw);
+}
+function inkSpan(d){
+ // Column ink profile; first run is the rank mark (S/SS/SSS), the next
+ // run starts the skill name. Returns name ink start and overall span end.
+ const col=new Float32Array(d.w);
+ for(let x=0;x<d.w;x++){let s=0;for(let y=0;y<d.h;y++)s+=d.data[y*d.w+x];col[x]=s/d.h}
+ const runs=[];let a=-1;
+ for(let x=0;x<d.w;x++){
+  if(col[x]>0.08&&a<0)a=x;
+  if(col[x]<=0.08&&a>=0){runs.push([a,x-1]);a=-1}
+ }
+ if(a>=0)runs.push([a,d.w-1]);
+ if(runs.length<2)return{nameStart:16,spanEnd:d.w-1,reliable:false};
+ const nameStart=runs[1][0];
+ // Span end from the last substantial run (ignore 1-2px noise runs).
+ let spanEnd=runs[runs.length-1][1];
+ for(let i=runs.length-1;i>=0;i--){if(runs[i][1]-runs[i][0]+1>=3){spanEnd=runs[i][1];break}}
+ return{nameStart,spanEnd,reliable:spanEnd<=180};
+}
+function narrowNames(d){
+ const{nameStart,spanEnd,reliable}=inkSpan(d);
+ // Template crops are not uniformly aligned (some include the rank mark),
+ // so the crop start is searched near the name ink start, but only with
+ // cheap first/last cells.
+ const starts=[];for(let s=Math.max(0,nameStart-18);s<=nameStart+4;s+=2)starts.push(s);
+ if(!starts.length)starts.push(0);
+ // Stage 1: length bucket (char count). Span minus level suffix (~40px
+ // incl. gap) over char pitch (~18px); +-1 char tolerance.
+ let lo=0,hi=99;
+ if(reliable){
+  const est=Math.max(2,Math.min(7,Math.round((spanEnd-nameStart-40)/18)));
+  lo=est-1;hi=est+1;
+ }
+ // Stage 2: first/last cells, best template per label.
+ const perLabel={};
+ for(const t of DATA.names){
+  if(t.chars<lo||t.chars>hi)continue;
+  const cw=t.cellW,lastTx=t.w-cw;
+  let bestScore=1,bestStart=starts[0];
+  for(const start of starts){
+   const first=diffCell(d,start,t,0,cw,bestScore*2);
+   if(first>=bestScore*2)continue;
+   const score=(first+diffCell(d,start+lastTx,t,lastTx,cw,bestScore*2-first))/2;
+   if(score<bestScore){bestScore=score;bestStart=start}
+  }
+  const cur=perLabel[t.label];
+  if(!cur||bestScore<cur.edge)perLabel[t.label]={label:t.label,edge:bestScore,start:bestStart,t};
+ }
+ let cand=Object.values(perLabel).sort((a,b)=>a.edge-b.edge);
+ // Stage 3: middle cell only when ambiguous/weak; top 6 -> final 2.
+ if(cand.length>2&&(cand[1].edge-cand[0].edge<0.035||cand[0].edge>0.08)){
+  for(const c of cand.slice(0,6)){
+   const t=c.t,cw=t.cellW,midTx=Math.floor((t.w-cw)/2);
+   c.score=(2*c.edge+diffCell(d,c.start+midTx,t,midTx,cw))/3;
+  }
+  cand=cand.slice(0,6).sort((a,b)=>a.score-b.score)
+       .concat(cand.slice(6).map(c=>({...c,score:c.edge})));
+ }else{
+  for(const c of cand)c.score=c.edge;
+ }
+ return{finalists:cand.slice(0,2),spanEnd,reliable};
+}
+function fullNameScore(d,cand){
+ // Full diff only for finalist labels, starts near the narrowed start.
+ let best=null;
+ for(const t of DATA.names){
+  if(t.label!==cand.label)continue;
+  for(let start=cand.start-2;start<=cand.start+2;start++){
+   if(start<0)continue;
+   const score=diffAt(d,start,t,best?best.score:1);
+   if(!best||score<best.score)best={label:t.label,score,start,w:t.w};
+  }
+ }
+ return best;
+}
+function levelScore(d,nam,spanEnd,reliable){
+ // Level (fixed 4-char LV/TR) at the end implied by the name; scan window
+ // is narrow when the ink span is reliable, wider (coarse+refine) else.
+ const levelBest={};
+ // End window relative to the name crop end (level template crops have
+ // varying offsets, so the ink span end is not a reliable level end).
+ const ends=[];
+ for(let e=nam.start+nam.w+10;e<=nam.start+nam.w+50;e+=2)ends.push(e);
+ for(const t of DATA.levels){
+  if(t.skill&&t.skill!==nam.label)continue;
+  let cur=levelBest[t.label],bestScore=1,bestEnd=0;
+  for(const end of ends){
+   const score=diffAt(d,end-t.w,t,bestScore);
+   if(score<bestScore){bestScore=score;bestEnd=end}
+  }
+  for(let end=bestEnd-1;end<=bestEnd+1;end++){
+   const score=diffAt(d,end-t.w,t,bestScore);
+   if(score<bestScore){bestScore=score;bestEnd=end}
+  }
+  if(!cur||bestScore<cur.score)levelBest[t.label]={score:bestScore,end:bestEnd};
+ }
+ return Object.entries(levelBest).map(([label,v])=>({label,...v})).sort((a,b)=>a.score-b.score);
+}
 function identify(tile,slot=0){
  let best=null;
  const dys=slot===0?[1,0,-1,2,-2]:[0,-1,1,2,-2];
  for(const[mode,f]of[['frame',1],['plain',1],['plain',0.94]]){
  for(const dy of dys){
   const d=ink(tile,f,dy,mode);
-  // Name scan independent of level position
-  const nameBest={};
-  for(const t of DATA.names){
-   let cur=nameBest[t.label],bestStart=0,bestScore=1;
-   for(let start=0;start<=44;start+=2){
-    const score=diffAt(d,start,t,bestScore);
-    if(score<bestScore){bestScore=score;bestStart=start}
-   }
-   for(const start of [bestStart-1,bestStart+1]){
-    if(start<0)continue;
-    const score=diffAt(d,start,t,bestScore);
-    if(score<bestScore){bestScore=score;bestStart=start}
-   }
-   if(!cur||bestScore<cur.score)nameBest[t.label]={score:bestScore,start:bestStart,w:t.w,off:t.off};
-  }
-  const nr=Object.entries(nameBest).map(([label,v])=>({label,...v})).sort((a,b)=>a.score-b.score);
-  // Level evaluated at end implied by each top name candidate
+  const{finalists,spanEnd,reliable}=narrowNames(d);
+  const nr=finalists.map(c=>fullNameScore(d,c)).sort((a,b)=>a.score-b.score);
   let dyBest=null;
-  for(const nam of nr.slice(0,5)){
-   const levelBest={};
-   for(const t of DATA.levels){
-    if(t.skill&&t.skill!==nam.label)continue;
-    let cur=levelBest[t.label],bestScore=1,bestEnd=0;
-    for(let end=nam.start+nam.w+10;end<=nam.start+nam.w+50;end+=2){
-     const score=diffAt(d,end-t.w,t,bestScore);
-     if(score<bestScore){bestScore=score;bestEnd=end}
-    }
-    for(const end of [bestEnd-1,bestEnd+1]){
-     const score=diffAt(d,end-t.w,t,bestScore);
-     if(score<bestScore){bestScore=score;bestEnd=end}
-    }
-    if(!cur||bestScore<cur.score)levelBest[t.label]={score:bestScore,end:bestEnd};
-   }
-   const lr=Object.entries(levelBest).map(([label,v])=>({label,...v})).sort((a,b)=>a.score-b.score);
+  for(const nam of nr){
+   const lr=levelScore(d,nam,spanEnd,reliable);
    const combined=nam.score+lr[0].score;
    if(!dyBest||combined<dyBest.combined)dyBest={combined,dy,nam,lev:lr[0],lr,nr};
   }
