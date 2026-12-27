@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v61</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v62</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -267,7 +267,12 @@ function narrowNames(d){
  // Template crops are not uniformly aligned (some include the rank mark),
  // so the crop start is searched near the name ink start, but only with
  // cheap first/last cells.
- const starts=[];for(let s=Math.max(0,nameStart-28);s<=nameStart+24;s+=2)starts.push(s); // +24: A/S badge run may merge into nameStart in some browsers (牛鍋酒処 fina screen v47)
+ // Window-out is assumed possible for every template (fina, 2026-12-28):
+ // inkSpan can misplace nameStart by a badge run or more in either
+ // direction, so the start search is defined wide (-40..+32, step 2)
+ // instead of adding templates per observed offset. Identity is still
+ // guarded downstream by score<=0.12 and name margin>=0.04.
+ const starts=[];for(let s=Math.max(0,nameStart-40);s<=nameStart+32;s+=2)starts.push(s);
  if(!starts.length)starts.push(0);
  // Stage 1: length bucket (char count). Span minus level suffix (~40px
  // incl. gap) over char pitch (~18px); +-1 char tolerance.
@@ -306,11 +311,15 @@ function narrowNames(d){
  return{finalists:cand.slice(0,2),spanEnd,reliable};
 }
 function fullNameScore(d,cand){
- // Full diff only for finalist labels, starts near the narrowed start.
+ // Full diff only for finalist labels. Window +-6 around the narrowed
+ // start: narrowing samples starts on a step-2 grid with first/last
+ // cells only, so its best start can sit several px off the true
+ // alignment (龍驤虎躍: narrowed 8, true 11, outside the old +-2).
+ // Assume that offset for every template, not per-template copies.
  let best=null;
  for(const t of DATA.names){
   if(t.label!==cand.label)continue;
-  for(let start=cand.start-2;start<=cand.start+2;start++){
+  for(let start=cand.start-6;start<=cand.start+6;start++){
    if(start<0)continue;
    const score=diffAt(d,start,t,best?best.score:1);
    if(!best||score<best.score)best={label:t.label,score,start,w:t.w};
