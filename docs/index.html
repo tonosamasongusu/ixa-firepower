@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v40</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v41</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -357,13 +357,17 @@ function identify(tile,slot=0){
  if(best.combined<=0.08)break;
  }
  const lev=best.lev,nam=best.nam;
- const levelMargin=best.lr[1]?best.lr[1].score-lev.score:1;
  const nameMargin=best.nr[1]?best.nr[1].score-best.nr[0].score:1;
  const top=best.nr.slice(0,3).map(r=>[r.label,r.score]);
- if(lev.score<=0.14&&nam.score<=0.16&&(nameMargin>=0.04||levelMargin>=0.02)){
+ // Weak name matches must not be rescued by a confident LV/TR: a missing
+ // template (破邪後輝 absent -> 破軍騎行 0.144-0.152, name margin 0.016)
+ // was misidentified that way. True matches measured <=0.098 even on the
+ // degraded JPEG and <=0.027 at normal scale, so 0.12 + name margin
+ // separates them; anything weaker is no_match/hold, never guessed.
+ if(lev.score<=0.14&&nam.score<=0.12&&nameMargin>=0.04){
   return{status:'match',name:nam.label,level:lev.label,top,levelScore:lev.score,nameScore:nam.score};
  }
- if(nam.score>0.16)return{status:'no_match',level:lev.label,top,levelScore:lev.score,nameScore:nam.score};
+ if(nam.score>0.12)return{status:'no_match',level:lev.label,top,levelScore:lev.score,nameScore:nam.score};
  return{status:'hold',level:lev.label,top,levelScore:lev.score,nameScore:nam.score};
 }
 const TROOP_NAMES=['足軽','長槍足軽','武士','国人衆','弓足軽','長弓兵','弓騎馬','海賊衆','騎馬兵','精鋭騎馬','赤備え','母衣衆','破城鎚','攻城櫓','穴太衆','大筒兵','鉄砲足軽','騎馬鉄砲','焙烙火矢','雑賀衆'];
