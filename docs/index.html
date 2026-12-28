@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v131</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v132</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -912,6 +912,11 @@ document.addEventListener('paste',e=>{
  const dt=new DataTransfer();dt.items.add(files[0]);const input=document.getElementById(target);input.files=dt.files;input.dispatchEvent(new Event('change'));
 });
 run.onclick=async()=>{
+ // 部隊セット前にキャッシュをクリアし、新しい部隊の読み込みで数値をセットする (fina 2026-12-29)
+ window.__grades=null;
+ for(let i=0;i<4;i++){document.getElementById('cardSoldiers'+i).value='';document.getElementById('grade'+i+'a').value='B';document.getElementById('grade'+i+'b').value='B';document.getElementById('coeff'+i).textContent=''}
+ const gr=document.getElementById('gradeRead');if(gr)gr.textContent='';
+ const kr0=document.getElementById('kaidouRows');if(kr0)kr0.innerHTML='';
  out.hidden=false;out.innerHTML='<p>端末内で識別・計算中…</p>';
  try{
   if(!front.files[0]||!back.files[0])throw new Error('表と裏、2枚の画像が必要です');
