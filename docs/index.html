@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v161</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v162</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -483,7 +483,7 @@ function readGrades(img){
    let minx=999,maxx=-1;for(let x=0;x<48;x++)if(colCount[x]>0){if(x<minx)minx=x;if(x>maxx)maxx=x}
    const width=maxx>=minx?maxx-minx+1:0;
    let label=null;
-   if(green>=5)label=width>=26?'XXX':width>=18?'XX':'X'; // 緑の列幅で判定 (fina 2026-12-29)
+   if(green>=5)label=green>=15?'XXX':green>=11?'XX':'X'; // 緑の画素数で判定
    else if(red>=250)label='SSS';
    else if(yellow>=100&&red<50)label='S';
    else label='A';
