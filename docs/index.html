@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v70</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v71</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -613,8 +613,8 @@ function calculate(results,front,forceExcellence=false){
  const costAdjSkills=new Set();let costAdj=0;
  for(const r of results){const e=getRef(r);if(e&&e.cost_adj_each)costAdj+=e.cost_adj_each;if(e&&e.cost_adj&&!costAdjSkills.has(e.skill)){costAdjSkills.add(e.skill);costAdj+=e.cost_adj}}
  const senretsuCount=results.filter(r=>r.status==='match'&&r.name==='閃裂討鬼').length;
- const effectiveCost=unitCost==null?null:unitCost+costAdj+0.5*senretsuCount;
- const seatCostAdj=[0,1,2,3].map(seat=>{const e=getRef(results[seat*4]);return (e&&e.cost_adj_seat)||0}); // 心月ノ加護: その席のコスト依存スキルだけ+4.5(TR5+5)
+ const seatCostAdj=[0,1,2,3].map(seat=>{const e=getRef(results[seat*4]);return (e&&e.cost_adj_seat)||0}); // 心月ノ加護+4.5(TR5+5)は全部加算 (fina 2026-12-28)
+ const effectiveCost=unitCost==null?null:unitCost+costAdj+0.5*senretsuCount+Math.max(...seatCostAdj,0); // コストスキルは除外計算されず全部加算
  const isCostSkill=e=>!!(e&&e.cost_base!=null);
  function effectiveAttack(e,slot,excBase,seat){
   if(!e)return 0;
@@ -625,7 +625,7 @@ function calculate(results,front,forceExcellence=false){
    return slot===3?v*1.2:v;
   }
   if(isCostSkill(e)){
-   const c=effectiveCost==null?0:effectiveCost+((seat!=null&&seatCostAdj[seat])||0);
+   const c=effectiveCost==null?0:effectiveCost;
    const v=Math.floor((e.cost_base+(e.cost_add||0)+Math.pow(c,6)/Math.pow(16,6)*25)*100)/100;
    return slot===3?Math.floor(v*1.2*100)/100:v;
   }
@@ -664,7 +664,7 @@ function calculate(results,front,forceExcellence=false){
  if(opponentCount==null&&results.some(r=>isCountSkill(getRef(r))))notes.push('相手の人数が未入力のため人数系スキル（勇冠三軍・飛龍衝天など）は固定分のみで計算');
  if(results.some(r=>isCostSkill(getRef(r))))notes.push(unitCost==null?'部隊コストが表面画像から読めなかったためコスト依存スキル（覇王征軍・閃裂討鬼など）は基礎値のみで計算':'コスト依存スキル: 実効コスト'+effectiveCost+'（部隊コスト'+unitCost+(costAdj?'+補正'+costAdj:'')+(senretsuCount?'+閃裂討鬼'+(0.5*senretsuCount):'')+'）で計算');
  if(branchAdd)notes.push('天逆ノ冥牙: 全スキルに槍・弓・馬対象を追加（基本branch+4095）');
- if(seatCostAdj.some(v=>v))notes.push('心月ノ加護: 対象席のコスト依存スキルは実効コスト+'+seatCostAdj.filter(v=>v).join('/')+'で計算');
+ if(seatCostAdj.some(v=>v))notes.push('心月ノ加護: コスト依存スキルは実効コストに+'+Math.max(...seatCostAdj,0)+'を全部加算');
  if(excellenceSupport>0)notes.push('外部卓越補助 +'+excellenceSupport+'%pt を卓越追加確率に合算（合計'+excellenceProb+'%）');
  const fukurai=fukuraiRef;
  if(fukurai)notes.push(excellenceOn?'伏雷蒼樹'+fukurai.level+': 基礎'+(fukurai.attack_pct||0)+' + 係数'+(fukurai.excellence_conv||0)+'×(卓越合計'+excellenceProbBase+'-100) = '+Math.round(effectiveAttack(fukurai,0)*100)/100+'%':'伏雷蒼樹: 卓越合計'+excellenceProbBase+'%（100%未満のため発動なしで計算）');
