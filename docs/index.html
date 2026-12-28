@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v83</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v84</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -788,12 +788,14 @@ run.onclick=async()=>{
   const[frontBmp,backBmp]=await Promise.all([loadImage(front.files[0]),loadImage(back.files[0])]);
   let frontValues=readFront(frontBmp);const manualSpeed=parseFloat(document.getElementById('manualSpeed').value.replace(/,/g,''));if(manualSpeed>0)frontValues.movement_speed=manualSpeed;const manualOpponentCount=parseInt(document.getElementById('manualOpponentCount').value.replace(/[^0-9]/g,''));if(!Number.isNaN(manualOpponentCount))frontValues.opponent_count=manualOpponentCount;const manualExcellenceSupport=parseInt(document.getElementById('manualExcellenceSupport').value.replace(/[^0-9]/g,''));if(!Number.isNaN(manualExcellenceSupport))frontValues.excellence_support=manualExcellenceSupport;
 
+ const TROOP_TOURITSU=[[0, -1], [0, -1], [0, 1], [0, -1], [1, -1], [1, -1], [2, 1], [1, -1], [2, -1], [2, -1], [0, 2], [2, -1], [3, -1], [3, -1], [3, -1], [1, 3], [0, 3], [2, 3], [1, 3], [0, 3]];
+ const troopChars=(frontValues.troopBit!==null&&frontValues.troopBit!==undefined)?TROOP_TOURITSU[frontValues.troopBit]:null;
  const TOURITSU={B:[1,1.025,1.05,1.075,1.1,1.125,1.15,1.2],A:[1.025,1.05,1.075,1.1,1.125,1.15,1.175,1.225],S:[1.05,1.075,1.1,1.125,1.15,1.175,1.2,1.25],SS:[1.075,1.1,1.125,1.15,1.175,1.2,1.225,1.275],SSS:[1.1,1.125,1.15,1.175,1.2,1.225,1.25,1.3],X:[1.125,1.15,1.175,1.2,1.225,1.25,1.275,1.325],XX:[1.15,1.175,1.2,1.225,1.25,1.275,1.3,1.35],XXX:[1.2,1.225,1.25,1.275,1.3,1.325,1.35,1.4]};
  const GRADE_IDX={B:0,A:1,S:2,SS:3,SSS:4,X:5,XX:6,XXX:7};
  let touritsuCommander=0,touritsuFilled=0;
  for(let i=0;i<4;i++){
   const ga=document.getElementById('grade'+i+'a').value,gb=document.getElementById('grade'+i+'b').value;
-  const coeff=TOURITSU[ga][GRADE_IDX[gb]];
+  const coeff=(troopChars&&troopChars[1]<0)?TOURITSU[ga][GRADE_IDX[ga]]:TOURITSU[ga][GRADE_IDX[gb]];
   document.getElementById('coeff'+i).textContent='係数'+coeff;
   const atk=parseFloat(document.getElementById('cardAtk'+i).value.replace(/,/g,''));
   if(atk>0){touritsuCommander+=atk*coeff;touritsuFilled++}
