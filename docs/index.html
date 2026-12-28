@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v118</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v119</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -724,7 +724,8 @@ function calculate(results,front,forceExcellence=false){
  let costExclusion=0;const exclusionNotes=[];
  if(cardCosts){for(const skillName of['千秋万歳','飛幻忍術','絡繰傀儡']){const hits=results.map((r,i)=>[r,i]).filter(([r])=>r.status==='match'&&r.name===skillName);if(hits.length===1){const seat=Math.floor(hits[0][1]/4);costExclusion+=cardCosts[seat];exclusionNotes.push(skillName+'-'+cardCosts[seat])}}}
  const costMinus=results.reduce((a,r)=>{const e=getRef(r);return a+((e&&e.cost_minus)||0)},0); // 雄武英略TR2 説明のコスト-4 (fina 2026-12-29)
- const effectiveCost=cardCost==null?null:Math.max(0,cardCost-costExclusion-costMinus+costAdj+0.5*senretsuCount+Math.max(...seatCostAdj,0));
+ const ryujoMinus=results.reduce((a,r)=>a+((r.status==='match'&&r.name==='龍驤虎躍')?1:0),0); // 龍驤虎躍LV10 部隊スキル-1、0未満にはならない (fina 2026-12-29)
+ const effectiveCost=cardCost==null?null:Math.max(0,cardCost-costExclusion-costMinus-ryujoMinus+costAdj+0.5*senretsuCount+Math.max(...seatCostAdj,0));
  const isCostSkill=e=>!!(e&&e.cost_base!=null);
  function effectiveAttack(e,slot,excBase,seat){
   if(!e)return 0;
@@ -772,7 +773,7 @@ function calculate(results,front,forceExcellence=false){
  if(!leaderBranchOk)notes.push('部隊長初期スキルは兵種対象外（初期＋模倣6枠=0）');
  if(movementSpeed==null&&results.some(r=>isSpeedSkill(getRef(r))))notes.push('部隊移動速度が未入力のため速度可変スキル（王導剣影・獅子桂男ノ術など）は0で計算');
  if(opponentCount==null&&results.some(r=>isCountSkill(getRef(r))))notes.push('相手の人数が未入力のため人数系スキル（勇冠三軍・飛龍衝天など）は固定分のみで計算');
- if(results.some(r=>isCostSkill(getRef(r))))notes.push(unitCost==null?'部隊コストが表面画像から読めなかったためコスト依存スキル（覇王征軍・閃裂討鬼など）は基礎値のみで計算':'コスト依存スキル: 実効コスト'+effectiveCost+'（カードコスト'+cardCost+'=部隊コスト'+unitCost+'+軽減戻し'+costReduction+(costExclusion?'-除外'+costExclusion+'('+exclusionNotes.join(' ')+')':'')+(costMinus?'-コスト'+costMinus:'')+(costAdj?'+補正'+costAdj:'')+(senretsuCount?'+閃裂討鬼'+(0.5*senretsuCount):'')+'）で計算');
+ if(results.some(r=>isCostSkill(getRef(r))))notes.push(unitCost==null?'部隊コストが表面画像から読めなかったためコスト依存スキル（覇王征軍・閃裂討鬼など）は基礎値のみで計算':'コスト依存スキル: 実効コスト'+effectiveCost+'（カードコスト'+cardCost+'=部隊コスト'+unitCost+'+軽減戻し'+costReduction+(costExclusion?'-除外'+costExclusion+'('+exclusionNotes.join(' ')+')':'')+(costMinus?'-コスト'+costMinus:'')+(ryujoMinus?'-龍驤'+ryujoMinus:'')+(costAdj?'+補正'+costAdj:'')+(senretsuCount?'+閃裂討鬼'+(0.5*senretsuCount):'')+'）で計算');
  if(branchAdd)notes.push('天逆ノ冥牙: 全スキルに槍・弓・馬対象を追加（基本branch+4095）');
  if(seatCostAdj.some(v=>v))notes.push('心月ノ加護: コスト依存スキルは実効コストに+'+Math.max(...seatCostAdj,0)+'を全部加算');
  if(excellenceSupport>0)notes.push('外部卓越補助 +'+excellenceSupport+'%pt を卓越追加確率に合算（合計'+excellenceProb+'%）');
