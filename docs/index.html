@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v126</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v127</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -514,8 +514,8 @@ function readFront(bmp){
   }
  }catch(e){}
  document.getElementById('attackPos').textContent=bars.length>=4?`位置：錨 ${bars.length}個から決定`:'総攻撃力：錨から自動読取';
- const digitTemps=[];
- for(const[d,items]of Object.entries(DATA.digits))for(const t of items){
+ const digitTemps=window.__digitTemps||(window.__digitTemps=[]);
+ if(!digitTemps.length)for(const[d,items]of Object.entries(DATA.digits))for(const t of items){
   let tx0=99,tx1=-1,ty0=99,ty1=-1;
   for(let yy=0;yy<25;yy++)for(let xx=0;xx<10;xx++)if(t[yy][xx]){tx0=Math.min(tx0,xx);tx1=Math.max(tx1,xx);ty0=Math.min(ty0,yy);ty1=Math.max(ty1,yy)}
   if(tx1>=0){
@@ -674,7 +674,7 @@ function readFront(bmp){
         card_costs:cardCosts,troopBit:troop.bit,troopName:troop.label,troopScore:troop.score};
 }
 function calculate(results,front,forceExcellence=false){
- const ref=new Map(DATA.reference.map(e=>[e.skill+'|'+e.level,e]));
+ const ref=window.__refMap||(window.__refMap=new Map(DATA.reference.map(e=>[e.skill+'|'+e.level,e])));
  const troopBit=(front.troopBit===null||front.troopBit===undefined)?18:front.troopBit;
  const branchAdd=results.some(r=>r.status==='match'&&r.name==='天逆ノ冥牙')?4095:0; // 天逆ノ冥牙: 全スキルに槍弓馬対象を追加 (fina 2026-12-28)
  const branchOk=e=>!e||!e.branch||(((e.branch|branchAdd)>>troopBit)&1)===1;
