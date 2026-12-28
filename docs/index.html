@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v112</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v113</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -447,24 +447,27 @@ function readTroop(img){
  function layerPos(i,dx,dy){const cards=[[740,15],[0,575],[370,575],[740,575]];const a=window.__anchor||{x:0,y:0,k:1};return[a.x+(cards[i][0]+dx)*a.k,a.y+(cards[i][1]+dy)*a.k]}
 function cardPos(i,dx,dy){return layerPos(i,dx,dy)}
 function readGrades(img){
- const seats=[0,1,2,3].map(i=>[cardPos(i,195,255),cardPos(i,270,255),cardPos(i,195,300),cardPos(i,270,300)]);
+ const seats=[0,1,2,3].map(i=>[cardPos(i,250,272),cardPos(i,317,272),cardPos(i,250,310),cardPos(i,317,310)]);
  const out=[];
  for(const seat of seats){
   const grades=[];
   for(const[gx,gy]of seat){
-   let warm=0,cool=0,area=0,minx=999,maxx=-1;
-   for(let y=0;y<40;y++)for(let x=0;x<70;x++){
-    const px=gx+x,py=gy+y;if(px<0||py<0||px>=img.w||py>=img.h)continue;
+   let green=0,red=0,yellow=0;const colCount=new Array(48).fill(0);
+   for(let y=0;y<33;y++)for(let x=0;x<48;x++){
+    const px=Math.round(gx+x),py=Math.round(gy+y);if(px<0||py<0||px>=img.w||py>=img.h)continue;
     const i=(py*img.w+px)*4,r=img.data[i],g=img.data[i+1],b=img.data[i+2];
-    const sat=Math.max(r,g,b)-Math.min(r,g,b);
-    if(sat<60)continue;
-    const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let hue=0;if(mx!==mn){if(mx===r)hue=((g-b)/(mx-mn)*60+360)%360;else if(mx===g)hue=(b-r)/(mx-mn)*60+120;else hue=(r-g)/(mx-mn)*60+240}if(hue<70||hue>300)warm++;else if(hue>180&&hue<300)cool++;
-    area++;if(x<minx)minx=x;if(x>maxx)maxx=x;
+    const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    if(mx-mn<=80||mx<=100)continue;
+    let hue=0;if(mx!==mn){if(mx===r)hue=((g-b)/(mx-mn)*60+360)%360;else if(mx===g)hue=(b-r)/(mx-mn)*60+120;else hue=(r-g)/(mx-mn)*60+240}
+    if(hue>=70&&hue<180)green++;else if(hue<10||hue>330)red++;else if(hue>=35&&hue<70)yellow++;
+    colCount[x]++;
    }
+   let minx=999,maxx=-1;for(let x=0;x<48;x++)if(colCount[x]>2){if(x<minx)minx=x;if(x>maxx)maxx=x}
    const width=maxx>=minx?maxx-minx+1:0;
    let label=null;
-   if(cool>warm*1.5)label=area>900?'XXX':area>600?'XX':'X';
-   else if(warm>cool*1.5)label=area>900?'SSS':area>600?'SS':area>350?'S':'A';
+   if(green>=5)label=width>=34?'XXX':width>=22?'XX':'X';
+   else if(red>=250)label='SSS';
+   else if(yellow>=100&&red<50)label='S';
    else label='A';
    grades.push(label);
   }
