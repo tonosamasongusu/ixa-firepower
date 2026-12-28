@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v139</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v140</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -460,7 +460,7 @@ function cardPos(i,dx,dy){return layerPos(i,dx,dy)}
 const CARD_BLOCKS={
  cards:[[740,15],[0,575],[370,575],[740,575]],
  grade:{positions:[[250,272],[317,272],[250,310],[317,310]],w:48,h:33}, // 統率文字 槍・馬・弓・器
- soldiers:{dx:210,dy:465,w:155,h:14}, // 指揮兵数 スラッシュ前の数字
+ soldiers:{dx:228,dy:465,w:137,h:14}, // 指揮兵数 スラッシュ前の数字
  cost:{dx:25,dy:106,w:43,h:20}, // Costバッジの数字
 };
 const TROOP_TOURITSU=[[0,-1],[0,-1],[0,1],[0,-1],[1,-1],[1,-1],[2,1],[1,-1],[2,-1],[2,-1],[0,2],[2,-1],[3,-1],[3,-1],[3,-1],[1,3],[0,3],[2,3],[1,3],[0,3]]; // 兵種特性 槍0弓1馬2器3
@@ -535,15 +535,15 @@ function readFront(bmp){
   const soldierCards=window.__cardOrigins||CARD_BLOCKS.cards;
   for(let ci=0;ci<4;ci++){
    const sx0=soldierCards[ci][0]+CARD_BLOCKS.soldiers.dx,sy0=soldierCards[ci][1]+CARD_BLOCKS.soldiers.dy;
-   const smask=new Uint8Array(14*155);
-   for(let yy=0;yy<14;yy++)for(let xx=0;xx<155;xx++){const ii=((sy0+yy)*img.w+(sx0+xx))*4;const gv=0.299*img.data[ii]+0.587*img.data[ii+1]+0.114*img.data[ii+2];smask[yy*155+xx]=gv>170?1:0}
+   const smask=new Uint8Array(14*137);
+   for(let yy=0;yy<14;yy++)for(let xx=0;xx<137;xx++){const ii=((sy0+yy)*img.w+(sx0+xx))*4;const gv=0.299*img.data[ii]+0.587*img.data[ii+1]+0.114*img.data[ii+2];smask[yy*137+xx]=gv>170?1:0}
    const sruns=[];let sa=-1;
-   for(let xx=0;xx<155;xx++){let any=false;for(let yy=0;yy<14;yy++)if(smask[yy*155+xx]){any=true;break}if(any&&sa<0)sa=xx;if(!any&&sa>=0){sruns.push([sa,xx-1]);sa=-1}}
+   for(let xx=0;xx<137;xx++){let any=false;for(let yy=0;yy<14;yy++)if(smask[yy*137+xx]){any=true;break}if(any&&sa<0)sa=xx;if(!any&&sa>=0){sruns.push([sa,xx-1]);sa=-1}}
    if(sa>=0)sruns.push([sa,124]);
    let sdigits='';
    for(const[rx0,rx1]of sruns){
     if(rx1-rx0+1>12)continue;
-    let ymin=99,ymax=-1;for(let yy=0;yy<14;yy++)for(let xx=rx0;xx<=rx1;xx++)if(smask[yy*155+xx]){if(yy<ymin)ymin=yy;if(yy>ymax)ymax=yy}
+    let ymin=99,ymax=-1;for(let yy=0;yy<14;yy++)for(let xx=rx0;xx<=rx1;xx++)if(smask[yy*137+xx]){if(yy<ymin)ymin=yy;if(yy>ymax)ymax=yy}
     if(ymax-ymin+1<10)continue;
     const q=new Uint8Array(140);
     for(let yy=0;yy<14;yy++)for(let xx=0;xx<10;xx++){const qx=rx0+Math.floor(xx*(rx1-rx0+1)/10),qy=ymin+Math.floor(yy*(ymax-ymin+1)/14);q[yy*10+xx]=smask[qy*125+qx]}
