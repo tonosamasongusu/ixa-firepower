@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v66</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v67</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -385,12 +385,14 @@ function identify(tile,slot=0){
 }
 const TROOP_NAMES=['足軽','長槍足軽','武士','国人衆','弓足軽','長弓兵','弓騎馬','海賊衆','騎馬兵','精鋭騎馬','赤備え','母衣衆','破城鎚','攻城櫓','穴太衆','大筒兵','鉄砲足軽','騎馬鉄砲','焙烙火矢','雑賀衆'];
 function readTroop(img){
+ // スキルと同じ形: 先頭/末尾セルで絞り込み -> 全体照合 -> 同一性保証。
+ // 全20兵種の参照が揃ったので、弱い一致は最寄りに寄せず hold (null) にする。
+ // 実測: 真の一致 0.041-0.075、誤り候補 0.11以上 (2026-12-28)。
  let gray=new Float32Array(img.w*img.h);
  for(let i=0,p=0;i<img.data.length;i+=4,p++)gray[p]=0.299*img.data[i]+0.587*img.data[i+1]+0.114*img.data[i+2];
  gray=blurArr(gray,img.w,img.h);
- let best={score:1,label:null,bit:null};const perLabel={};
+ const perLabel={};
  for(const t of (DATA.troops||[])){
-  // background / p98 from nominal crop, reused for all positions
   const hist=new Uint32Array(256);
   for(let yy=0;yy<t.h;yy++)for(let xx=0;xx<t.w;xx++){
    const v=gray[(470+yy)*img.w+(870+xx)];hist[Math.max(0,Math.min(255,Math.round(v)))]++;
@@ -399,38 +401,36 @@ function readTroop(img){
   for(let v=0;v<256;v++){acc+=hist[v];if(acc>=total/2){bg=v;break}}
   acc=0;for(let v=0;v<256;v++){acc+=hist[v];if(acc>=total*0.98){p98=v;break}}
   const den=Math.max(p98-bg,1),tf=t.f;
-  function scoreAt(x,y,bestScore){
-   let sum=0;const maxSum=bestScore*total;
-   for(let yy=0;yy<t.h;yy++){
-    const grow=(y+yy)*img.w+x,trow=yy*t.w;
-    for(let xx=0;xx<t.w;xx++){
-     let ink=(gray[grow+xx]-bg)/den;if(ink<0)ink=0;else if(ink>1)ink=1;
-     sum+=Math.abs(ink-tf[trow+xx]);
-    }
-    if(sum>maxSum)return sum/total;
+  const inkAt=(x,y,xx,yy)=>{let v=(gray[(y+yy)*img.w+(x+xx)]-bg)/den;return v<0?0:v>1?1:v};
+  // Stage 1: first/last character cell narrowing (cell pitch 21px)
+  const cw=21,last=(t.label.length-1)*cw;
+  let edgeBest={score:1,x:870,y:470};
+  for(let y=460;y<=510;y+=2)for(let x=840;x<=980;x+=2){
+   let sum=0;
+   for(let yy=0;yy<t.h;yy++)for(let xx=0;xx<cw;xx++){
+    sum+=Math.abs(inkAt(x,y,xx,yy)-tf[yy*t.w+xx]);
+    sum+=Math.abs(inkAt(x,y,last+xx,yy)-tf[yy*t.w+last+xx]);
    }
-   return sum/total;
+   const score=sum/(2*cw*t.h);
+   if(score<edgeBest.score)edgeBest={score,x,y};
   }
-  let local={score:1,x:870,y:470};
-  for(let y=460;y<=510;y+=2)for(let x=840;x<=980;x+=2){ // step2: 2pxずれでスコアが崩れるため粗走査も2px
-   const score=scoreAt(x,y,local.score);
+  // Stage 2: full diff around the narrowed position
+  let local={score:1,x:edgeBest.x,y:edgeBest.y};
+  for(let y=edgeBest.y-2;y<=edgeBest.y+2;y++)for(let x=edgeBest.x-2;x<=edgeBest.x+2;x++){
+   let sum=0;
+   for(let yy=0;yy<t.h;yy++)for(let xx=0;xx<t.w;xx++)sum+=Math.abs(inkAt(x,y,xx,yy)-tf[yy*t.w+xx]);
+   const score=sum/total;
    if(score<local.score)local={score,x,y};
   }
-  for(let y=local.y-4;y<=local.y+4;y+=2)for(let x=local.x-4;x<=local.x+4;x+=2){
-   const score=scoreAt(x,y,local.score);
-   if(score<local.score)local={score,x,y};
-  }
-  for(let y=local.y-2;y<=local.y+2;y++)for(let x=local.x-2;x<=local.x+2;x++){
-   const score=scoreAt(x,y,local.score);
-   if(score<local.score)local={score,x,y};
-  }
-  if(!perLabel[t.label]||local.score<perLabel[t.label])perLabel[t.label]=local.score;
-  if(local.score<best.score)best={score:local.score,label:t.label,bit:t.bit,x:local.x,y:local.y};
+  if(!perLabel[t.label]||local.score<perLabel[t.label].score)
+   perLabel[t.label]={score:local.score,edge:edgeBest.score,bit:t.bit,x:local.x,y:local.y};
  }
- const others=Object.entries(perLabel).filter(([label])=>label!==best.label).map(([,v])=>v);
- const margin=others.length?Math.min(...others)-best.score:1;
+ const ranked=Object.entries(perLabel).map(([label,v])=>({label,...v})).sort((a,b)=>a.score-b.score);
+ const best=ranked[0]||{score:1,label:null,bit:null};
+ const margin=ranked[1]?ranked[1].score-best.score:1;
  best.margin=margin;
- return (best.score<=0.16||(best.score<=0.20&&margin>=0.03))?best:{score:best.score,label:null,bit:null,margin};
+ // Identity guarantee: weak or ambiguous matches are hold, never guessed.
+ return (best.score<=0.09&&margin>=0.02)?best:{score:best.score,label:null,bit:null,margin};
 }
 function readFront(bmp){
  const raw=canvasOf(bmp),bars=orangeBars(pixels(raw));
