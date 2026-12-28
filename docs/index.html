@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v124</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v125</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -462,6 +462,7 @@ const CARD_BLOCKS={
  soldiers:{dx:240,dy:465,w:125,h:14}, // 指揮兵数 スラッシュ前の数字
  cost:{dx:25,dy:106,w:43,h:20}, // Costバッジの数字
 };
+const TROOP_TOURITSU=[[0,-1],[0,-1],[0,1],[0,-1],[1,-1],[1,-1],[2,1],[1,-1],[2,-1],[2,-1],[0,2],[2,-1],[3,-1],[3,-1],[3,-1],[1,3],[0,3],[2,3],[1,3],[0,3]]; // 兵種特性 槍0弓1馬2器3
 function readGrades(img){
  const seats=[0,1,2,3].map(i=>CARD_BLOCKS.grade.positions.map(([dx,dy])=>cardPos(i,dx,dy)));
  const out=[];
