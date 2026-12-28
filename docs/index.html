@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v135</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v136</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -503,7 +503,7 @@ function readFront(bmp){
  }else ctx.drawImage(bmp,0,0,1111,1191);
  const img=pixels(canvas);
  // ブロック位置は固定座標ではなく対伐ゲージの錨から決める (fina 2026-12-29)
- try{const nb=orangeBars(img);if(nb.length>=4){nb.sort((a,b)=>Math.floor(a.y/100)-Math.floor(b.y/100)||a.x-b.x);window.__cardOrigins=nb.slice(0,4).map(bar=>[bar.x-143,bar.y-520])}else window.__cardOrigins=null}catch(e){window.__cardOrigins=null}
+ try{const nb=orangeBars(img);if(nb.length>=4){nb.sort((a,b)=>Math.floor(a.y/100)-Math.floor(b.y/100)||a.x-b.x);window.__cardOrigins=nb.slice(0,4).map(bar=>[bar.x-150,bar.y-519])}else window.__cardOrigins=null}catch(e){window.__cardOrigins=null}
  try{
   const grades=readGrades(img);window.__grades=grades;const ge=document.getElementById('gradeRead');if(ge)ge.textContent='統率読取: '+grades.map((g,i)=>'カード'+(i+1)+' 槍'+(g[0]||'?')+' 馬'+(g[1]||'?')+' 弓'+(g[2]||'?')+' 器'+(g[3]||'?')).join(' / ');
   const charOrder=[0,2,1,3];
