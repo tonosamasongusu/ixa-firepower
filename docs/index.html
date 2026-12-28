@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v151</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v152</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -534,7 +534,7 @@ function readFront(bmp){
   for(let ci=0;ci<4;ci++){
    const sx0=soldierCards[ci][0]+CARD_BLOCKS.soldiers.dx,sy0=soldierCards[ci][1]+CARD_BLOCKS.soldiers.dy;
    const smask=new Uint8Array(34*160);
-   for(let yy=0;yy<34;yy++)for(let xx=0;xx<160;xx++){const ii=((sy0+yy)*img.w+(sx0+xx))*4;const gv=0.299*img.data[ii]+0.587*img.data[ii+1]+0.114*img.data[ii+2];smask[yy*160+xx]=(yy<22&&gv>170)?1:0}
+   for(let yy=0;yy<34;yy++)for(let xx=0;xx<160;xx++){const ii=((sy0+yy)*img.w+(sx0+xx))*4;const gv=0.299*img.data[ii]+0.587*img.data[ii+1]+0.114*img.data[ii+2];smask[yy*160+xx]=(yy<20&&gv>170)?1:0}
    const sruns=[];let sa=-1;
    for(let xx=0;xx<160;xx++){let any=false;for(let yy=0;yy<34;yy++)if(smask[yy*160+xx]){any=true;break}if(any&&sa<0)sa=xx;if(!any&&sa>=0){sruns.push([sa,xx-1]);sa=-1}}
    if(sa>=0)sruns.push([sa,159]);
