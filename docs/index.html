@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v166</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v167</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -747,7 +747,8 @@ function calculate(results,front,forceExcellence=false){
  if(cardCosts){for(const skillName of['千秋万歳','飛幻忍術','絡繰傀儡']){const hits=results.map((r,i)=>[r,i]).filter(([r])=>r.status==='match'&&r.name===skillName);if(hits.length===1){const seat=Math.floor(hits[0][1]/4);costExclusion+=cardCosts[seat];exclusionNotes.push(skillName+'-'+cardCosts[seat])}}}
  const costMinus=results.reduce((a,r)=>{const e=getRef(r);return a+((e&&e.cost_minus)||0)},0); // 雄武英略TR2 説明のコスト-4 (fina 2026-12-29)
  const ryujoMinus=results.reduce((a,r)=>a+((r.status==='match'&&r.name==='龍驤虎躍')?1:0),0); // 龍驤虎躍LV10 部隊スキル-1、0未満にはならない (fina 2026-12-29)
- const effectiveCost=cardCost==null?null:Math.max(0,cardCost-costExclusion-costMinus-ryujoMinus+costAdj+0.5*senretsuCount+Math.max(...seatCostAdj,0));
+ const exclusionFallback=(!cardCosts&&['千秋万歳','飛幻忍術','絡繰傀儡'].every(n=>results.filter(r=>r.status==='match'&&r.name===n).length===1))?cardCost:0;
+ const effectiveCost=cardCost==null?null:Math.max(0,cardCost-Math.max(costExclusion,exclusionFallback)-costMinus-ryujoMinus+costAdj+0.5*senretsuCount+Math.max(...seatCostAdj,0));
  const isCostSkill=e=>!!(e&&e.cost_base!=null);
  function effectiveAttack(e,slot,excBase,seat){
   if(!e)return 0;
