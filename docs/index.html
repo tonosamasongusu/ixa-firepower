@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v129</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v130</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -528,6 +528,7 @@ function readFront(bmp){
   }
  }
  // soldier numbers: first number before slash, card-relative x+240..365 y+464..480
+ const soldiersRead=[0,0,0,0];
  try{
   const soldierCards=CARD_BLOCKS.cards;
   for(let ci=0;ci<4;ci++){
@@ -549,7 +550,7 @@ function readFront(bmp){
     if(bestScore>=0.3)break;
     sdigits+=bestDigit;
    }
-   if(sdigits.length>=3)document.getElementById('cardSoldiers'+ci).value=sdigits;
+   if(sdigits.length>=3){document.getElementById('cardSoldiers'+ci).value=sdigits;soldiersRead[ci]=parseInt(sdigits)}
   }
  }catch(e){}
  // gray region for attack row search
@@ -671,7 +672,7 @@ function readFront(bmp){
  const troop=readTroop(img);
  return{unit_attack:parseInt(bestAttack.digits),unit_attack_debug:bestAttack.digits+'/'+bestAttack.score.toFixed(3),
         unit_cost:unitCost,unit_cost_debug:bestCost?bestCost.digits+'/'+bestCost.score.toFixed(3):'none',
-        card_costs:cardCosts,troopBit:troop.bit,troopName:troop.label,troopScore:troop.score};
+        card_costs:cardCosts,grades:window.__grades||null,soldiers:soldiersRead,troopBit:troop.bit,troopName:troop.label,troopScore:troop.score};
 }
 function calculate(results,front,forceExcellence=false){
  const ref=window.__refMap||(window.__refMap=new Map(DATA.reference.map(e=>[e.skill+'|'+e.level,e])));
@@ -923,10 +924,10 @@ run.onclick=async()=>{
  const GRADE_IDX={B:0,A:1,S:2,SS:3,SSS:4,X:5,XX:6,XXX:7};
  let touritsuCommander=0,touritsuFilled=0;const krows=[];frontValues.card_soldiers=[];frontValues.card_coeffs=[];
  for(let i=0;i<4;i++){
-  const ga=document.getElementById('grade'+i+'a').value,gb=document.getElementById('grade'+i+'b').value;
+  const gradeIdx=[0,2,1,3];const ga=(frontValues.grades&&troopChars)?frontValues.grades[i][gradeIdx[troopChars[0]]]:document.getElementById('grade'+i+'a').value;const gb=(frontValues.grades&&troopChars&&troopChars[1]>=0)?frontValues.grades[i][gradeIdx[troopChars[1]]]:document.getElementById('grade'+i+'b').value;
   const coeff=(troopChars&&troopChars[1]<0)?TOURITSU[ga][GRADE_IDX[ga]]:TOURITSU[ga][GRADE_IDX[gb]];
   document.getElementById('coeff'+i).textContent='係数'+coeff;
-  const sol=parseFloat(document.getElementById('cardSoldiers'+i).value.replace(/,/g,''));frontValues.card_soldiers.push(sol||0);frontValues.card_coeffs.push(coeff);const ta=[18,23,26,27,17,22,27,26,19,24,26,27,18,23,25,28,30,31,32,32][frontValues.troopBit]||0;const sp=sol>0?sol*ta*coeff:0;if(sol>0){touritsuCommander+=sp;touritsuFilled++}krows.push((i===0?'部隊長':'小隊長'+i)+' 兵数分 '+Math.round(sp).toLocaleString()+'（'+(sol||0)+'×'+ta+'×'+coeff+'）')
+  const sol=(frontValues.soldiers&&frontValues.soldiers[i])?frontValues.soldiers[i]:parseFloat(document.getElementById('cardSoldiers'+i).value.replace(/,/g,''));frontValues.card_soldiers.push(sol||0);frontValues.card_coeffs.push(coeff);const ta=[18,23,26,27,17,22,27,26,19,24,26,27,18,23,25,28,30,31,32,32][frontValues.troopBit]||0;const sp=sol>0?sol*ta*coeff:0;if(sol>0){touritsuCommander+=sp;touritsuFilled++}krows.push((i===0?'部隊長':'小隊長'+i)+' 兵数分 '+Math.round(sp).toLocaleString()+'（'+(sol||0)+'×'+ta+'×'+coeff+'）')
  }
  if(touritsuFilled===4){frontValues.kaidou_commander=Math.max(0,(frontValues.unit_attack||0)-touritsuCommander);krows.push('武将分 '+Math.round(frontValues.kaidou_commander).toLocaleString())}const kr=document.getElementById('kaidouRows');if(kr)kr.innerHTML=krows.join('<br>');
   const manualKaidouDiff=parseFloat(document.getElementById('manualKaidouDiff').value.replace(/,/g,''));if(manualKaidouDiff>0)frontValues.kaidou_diff=manualKaidouDiff;
