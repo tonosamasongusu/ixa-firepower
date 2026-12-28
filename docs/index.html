@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v85</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v86</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -732,7 +732,7 @@ function calculate(results,front,forceExcellence=false){
    kaidouApplied=Math.trunc(add/TROOP_ATTACK[troopBit]*100*100)/100;
    const commanderPart=(front.kaidou_commander!=null&&front.kaidou_commander>0)?front.kaidou_commander:0;
    kaidouAdjusted=commanderPart+((front.unit_attack-commanderPart)/TROOP_ATTACK[troopBit])*(TROOP_ATTACK[troopBit]+add);
-   notes.push('怪童冥滅'+results[0].level+': 加算=コスト差'+diff+'×係数'+coeff+'='+add+'、調整後総攻撃力='+commanderPart+'+(('+front.unit_attack+'-'+commanderPart+')/'+TROOP_ATTACK[troopBit]+')×('+TROOP_ATTACK[troopBit]+'+'+add+')='+Math.round(kaidouAdjusted));
+   notes.push('怪童冥滅'+results[0].level+': 加算=コスト差'+diff+'×係数'+coeff+'='+(Math.round(add*10)/10)+'、調整後総攻撃力='+commanderPart+'+(('+front.unit_attack+'-'+commanderPart+')/'+TROOP_ATTACK[troopBit]+')×('+TROOP_ATTACK[troopBit]+'+'+(Math.round(add*10)/10)+')='+Math.round(kaidouAdjusted));
   }else if(!bowTroop)notes.push('怪童冥滅: 弓兵科でないため発動なし');
   else notes.push('怪童冥滅: コスト差（カード表記合計−合流使用コスト）が未入力のため0で計算');
  }
