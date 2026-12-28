@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v119</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v120</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -30,7 +30,7 @@ td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{col
 <label><span style="color:#ff4d4d;font-weight:800">卓越補助名：伏雷蒼樹</span><br>外部卓越補助（他部隊・自軍全体からの卓越追加確率 %pt、手入力。例 1100）<br>
 <input id="manualExcellenceSupport" inputmode="numeric" placeholder="他部隊・自軍全体からの卓越追加確率合計（伏雷蒼樹の変換に反映）" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid #ff4d4d;background:#0d1117;color:var(--text);font-size:16px"></label>
 <div id="kaidouRows"></div><div id="touritsuBox" style="display:none">統率（22章対応表）<div>席1 兵数<input id="cardSoldiers0" inputmode="decimal" style="width:90px"> 統率1<select id="grade0a"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> 統率2<select id="grade0b"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> <span id="coeff0"></span></div><div>席2 兵数<input id="cardSoldiers1" inputmode="decimal" style="width:90px"> 統率1<select id="grade1a"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> 統率2<select id="grade1b"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> <span id="coeff1"></span></div><div>席3 兵数<input id="cardSoldiers2" inputmode="decimal" style="width:90px"> 統率1<select id="grade2a"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> 統率2<select id="grade2b"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> <span id="coeff2"></span></div><div>席4 兵数<input id="cardSoldiers3" inputmode="decimal" style="width:90px"> 統率1<select id="grade3a"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> 統率2<select id="grade3b"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> <span id="coeff3"></span></div></div>
-<label>怪童冥滅コスト差（カード表記合計−合流使用コスト、手入力。例 7）<br>
+<label style="display:none">怪童冥滅コスト差（カード表記合計−合流使用コスト、手入力。例 7）<br>
 <input id="manualKaidouDiff" inputmode="decimal" placeholder="今川義元が部隊長で怪童冥滅がある場合に入力（コスト除外・削減を反映した差）" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label>
 </div>
 </section>
@@ -789,7 +789,7 @@ function calculate(results,front,forceExcellence=false){
  let kaidouApplied=0,kaidouAdjusted=null;
  if(results[0]&&results[0].status==='match'&&results[0].name==='怪童冥滅'){
   const coeff=KAIDOU_COEFF[results[0].level]||0;
-  const diff=(front.kaidou_diff!=null&&front.kaidou_diff>0)?front.kaidou_diff:null;
+  const diff=(front.kaidou_diff!=null&&front.kaidou_diff>0)?front.kaidou_diff:((cardCost!=null&&effectiveCost!=null)?cardCost-effectiveCost:null); // コスト差=カードコスト合計-実効コスト (fina 2026-12-29、この部隊は24-0=24)
   const bowTroop=troopBit>=4&&troopBit<=7;
   if(diff!=null&&bowTroop&&coeff){
    const add=diff*coeff;
