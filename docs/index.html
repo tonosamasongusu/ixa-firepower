@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v127</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v128</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -812,9 +812,16 @@ function calculate(results,front,forceExcellence=false){
   if(diff!=null&&bowTroop&&coeff){
    const add=diff*coeff;
    kaidouApplied=Math.trunc(add/TROOP_ATTACK[troopBit]*100*100)/100;
-   const commanderPart=(front.kaidou_commander!=null&&front.kaidou_commander>0)?front.kaidou_commander:0;
-   kaidouAdjusted=commanderPart+((front.unit_attack-commanderPart)/TROOP_ATTACK[troopBit])*(TROOP_ATTACK[troopBit]+add);
-   notes.push('怪童冥滅'+results[0].level+': 加算=コスト差'+diff+'×係数'+coeff+'='+(Math.round(add*10)/10)+'、調整後総攻撃力='+commanderPart+'+(('+front.unit_attack+'-'+commanderPart+')/'+TROOP_ATTACK[troopBit]+')×('+TROOP_ATTACK[troopBit]+'+'+(Math.round(add*10)/10)+')='+Math.round(kaidouAdjusted));
+   // カード毎に統率が違うため4枚の合計で出す (fina 2026-12-29)
+   if(front.card_soldiers&&front.card_coeffs){
+    let soldierBase=0,soldierAdjusted=0;
+    for(let i=0;i<4;i++){soldierBase+=front.card_soldiers[i]*TROOP_ATTACK[troopBit]*front.card_coeffs[i];soldierAdjusted+=front.card_soldiers[i]*(TROOP_ATTACK[troopBit]+add)*front.card_coeffs[i]}
+    const commanderPart=Math.max(0,front.unit_attack-soldierBase);
+    kaidouAdjusted=commanderPart+soldierAdjusted;
+   }else{
+    const commanderPart=(front.kaidou_commander!=null&&front.kaidou_commander>0)?front.kaidou_commander:0;
+    kaidouAdjusted=commanderPart+((front.unit_attack-commanderPart)/TROOP_ATTACK[troopBit])*(TROOP_ATTACK[troopBit]+add);
+   }
   }else if(!bowTroop)notes.push('怪童冥滅: 弓兵科でないため発動なし');
   else notes.push('怪童冥滅: コスト差（カード表記合計−合流使用コスト）が未入力のため0で計算');
  }
@@ -914,12 +921,12 @@ run.onclick=async()=>{
  const troopChars=(frontValues.troopBit!==null&&frontValues.troopBit!==undefined)?TROOP_TOURITSU[frontValues.troopBit]:null;
  const TOURITSU={B:[1,1.025,1.05,1.075,1.1,1.125,1.15,1.2],A:[1.025,1.05,1.075,1.1,1.125,1.15,1.175,1.225],S:[1.05,1.075,1.1,1.125,1.15,1.175,1.2,1.25],SS:[1.075,1.1,1.125,1.15,1.175,1.2,1.225,1.275],SSS:[1.1,1.125,1.15,1.175,1.2,1.225,1.25,1.3],X:[1.125,1.15,1.175,1.2,1.225,1.25,1.275,1.325],XX:[1.15,1.175,1.2,1.225,1.25,1.275,1.3,1.35],XXX:[1.2,1.225,1.25,1.275,1.3,1.325,1.35,1.4]};
  const GRADE_IDX={B:0,A:1,S:2,SS:3,SSS:4,X:5,XX:6,XXX:7};
- let touritsuCommander=0,touritsuFilled=0;const krows=[];
+ let touritsuCommander=0,touritsuFilled=0;const krows=[];frontValues.card_soldiers=[];frontValues.card_coeffs=[];
  for(let i=0;i<4;i++){
   const ga=document.getElementById('grade'+i+'a').value,gb=document.getElementById('grade'+i+'b').value;
   const coeff=(troopChars&&troopChars[1]<0)?TOURITSU[ga][GRADE_IDX[ga]]:TOURITSU[ga][GRADE_IDX[gb]];
   document.getElementById('coeff'+i).textContent='係数'+coeff;
-  const sol=parseFloat(document.getElementById('cardSoldiers'+i).value.replace(/,/g,''));const ta=[18,23,26,27,17,22,27,26,19,24,26,27,18,23,25,28,30,31,32,32][frontValues.troopBit]||0;const sp=sol>0?sol*ta*coeff:0;if(sol>0){touritsuCommander+=sp;touritsuFilled++}krows.push((i===0?'部隊長':'小隊長'+i)+' 兵数分 '+Math.round(sp).toLocaleString()+'（'+(sol||0)+'×'+ta+'×'+coeff+'）')
+  const sol=parseFloat(document.getElementById('cardSoldiers'+i).value.replace(/,/g,''));frontValues.card_soldiers.push(sol||0);frontValues.card_coeffs.push(coeff);const ta=[18,23,26,27,17,22,27,26,19,24,26,27,18,23,25,28,30,31,32,32][frontValues.troopBit]||0;const sp=sol>0?sol*ta*coeff:0;if(sol>0){touritsuCommander+=sp;touritsuFilled++}krows.push((i===0?'部隊長':'小隊長'+i)+' 兵数分 '+Math.round(sp).toLocaleString()+'（'+(sol||0)+'×'+ta+'×'+coeff+'）')
  }
  if(touritsuFilled===4){frontValues.kaidou_commander=Math.max(0,(frontValues.unit_attack||0)-touritsuCommander);krows.push('武将分 '+Math.round(frontValues.kaidou_commander).toLocaleString())}const kr=document.getElementById('kaidouRows');if(kr)kr.innerHTML=krows.join('<br>');
   const manualKaidouDiff=parseFloat(document.getElementById('manualKaidouDiff').value.replace(/,/g,''));if(manualKaidouDiff>0)frontValues.kaidou_diff=manualKaidouDiff;
