@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v82</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v83</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -30,7 +30,7 @@ td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{col
 <label><span style="color:#ff4d4d;font-weight:800">卓越補助名：伏雷蒼樹</span><br>外部卓越補助（他部隊・自軍全体からの卓越追加確率 %pt、手入力。例 1100）<br>
 <input id="manualExcellenceSupport" inputmode="numeric" placeholder="他部隊・自軍全体からの卓越追加確率合計（伏雷蒼樹の変換に反映）" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid #ff4d4d;background:#0d1117;color:var(--text);font-size:16px"></label>
 <label>怪童冥滅 武将分（Σ武将攻撃力×統率係数、手入力）<br>
-<input id="manualKaidouCommander" inputmode="decimal" placeholder="部隊長+小隊長1〜3の攻撃力×統率係数（22章対応表）の合計" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label>
+<input id="manualKaidouCommander" inputmode="decimal" placeholder="部隊長+小隊長1〜3の攻撃力×統率係数（22章対応表）の合計" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label><div id="touritsuBox" style="margin-top:8px">統率（22章対応表）<div>席1 攻撃<input id="cardAtk0" inputmode="decimal" style="width:90px"> 統率1<select id="grade0a"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> 統率2<select id="grade0b"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> <span id="coeff0"></span></div><div>席2 攻撃<input id="cardAtk1" inputmode="decimal" style="width:90px"> 統率1<select id="grade1a"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> 統率2<select id="grade1b"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> <span id="coeff1"></span></div><div>席3 攻撃<input id="cardAtk2" inputmode="decimal" style="width:90px"> 統率1<select id="grade2a"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> 統率2<select id="grade2b"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> <span id="coeff2"></span></div><div>席4 攻撃<input id="cardAtk3" inputmode="decimal" style="width:90px"> 統率1<select id="grade3a"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> 統率2<select id="grade3b"><option>B</option><option>A</option><option>S</option><option>SS</option><option>SSS</option><option>X</option><option>XX</option><option>XXX</option></select> <span id="coeff3"></span></div></div>
 <label>怪童冥滅コスト差（カード表記合計−合流使用コスト、手入力。例 7）<br>
 <input id="manualKaidouDiff" inputmode="decimal" placeholder="今川義元が部隊長で怪童冥滅がある場合に入力（コスト除外・削減を反映した差）" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label>
 </div>
@@ -787,6 +787,18 @@ run.onclick=async()=>{
   if(!front.files[0]||!back.files[0])throw new Error('表と裏、2枚の画像が必要です');
   const[frontBmp,backBmp]=await Promise.all([loadImage(front.files[0]),loadImage(back.files[0])]);
   let frontValues=readFront(frontBmp);const manualSpeed=parseFloat(document.getElementById('manualSpeed').value.replace(/,/g,''));if(manualSpeed>0)frontValues.movement_speed=manualSpeed;const manualOpponentCount=parseInt(document.getElementById('manualOpponentCount').value.replace(/[^0-9]/g,''));if(!Number.isNaN(manualOpponentCount))frontValues.opponent_count=manualOpponentCount;const manualExcellenceSupport=parseInt(document.getElementById('manualExcellenceSupport').value.replace(/[^0-9]/g,''));if(!Number.isNaN(manualExcellenceSupport))frontValues.excellence_support=manualExcellenceSupport;
+
+ const TOURITSU={B:[1,1.025,1.05,1.075,1.1,1.125,1.15,1.2],A:[1.025,1.05,1.075,1.1,1.125,1.15,1.175,1.225],S:[1.05,1.075,1.1,1.125,1.15,1.175,1.2,1.25],SS:[1.075,1.1,1.125,1.15,1.175,1.2,1.225,1.275],SSS:[1.1,1.125,1.15,1.175,1.2,1.225,1.25,1.3],X:[1.125,1.15,1.175,1.2,1.225,1.25,1.275,1.325],XX:[1.15,1.175,1.2,1.225,1.25,1.275,1.3,1.35],XXX:[1.2,1.225,1.25,1.275,1.3,1.325,1.35,1.4]};
+ const GRADE_IDX={B:0,A:1,S:2,SS:3,SSS:4,X:5,XX:6,XXX:7};
+ let touritsuCommander=0,touritsuFilled=0;
+ for(let i=0;i<4;i++){
+  const ga=document.getElementById('grade'+i+'a').value,gb=document.getElementById('grade'+i+'b').value;
+  const coeff=TOURITSU[ga][GRADE_IDX[gb]];
+  document.getElementById('coeff'+i).textContent='係数'+coeff;
+  const atk=parseFloat(document.getElementById('cardAtk'+i).value.replace(/,/g,''));
+  if(atk>0){touritsuCommander+=atk*coeff;touritsuFilled++}
+ }
+ if(touritsuFilled===4)frontValues.kaidou_commander=touritsuCommander;
   const manualKaidouCommander=parseFloat(document.getElementById('manualKaidouCommander').value.replace(/,/g,''));if(manualKaidouCommander>0)frontValues.kaidou_commander=manualKaidouCommander;
   const manualKaidouDiff=parseFloat(document.getElementById('manualKaidouDiff').value.replace(/,/g,''));if(manualKaidouDiff>0)frontValues.kaidou_diff=manualKaidouDiff;
   const results=backTiles(backBmp).map((t,i)=>identify(t,i%4));
