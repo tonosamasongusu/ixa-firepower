@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v77</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v78</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -418,12 +418,17 @@ function readTroop(img){
    const score=sum/(2*cw*t.h);
    if(score<edgeBest.score)edgeBest={score,x,y};
   }
-  // Stage 2: full diff around the narrowed position
+  // Stage 2: full diff over the whole window (edge narrowing can sit
+  // >2px off the true alignment when the card layout shifts; 弓騎馬
+  // 2026-12-28 true position was +10,+5 from the template nominal).
   let local={score:1,x:edgeBest.x,y:edgeBest.y};
-  for(let y=edgeBest.y-2;y<=edgeBest.y+2;y++)for(let x=edgeBest.x-2;x<=edgeBest.x+2;x++){
-   let sum=0;
-   for(let yy=0;yy<t.h;yy++)for(let xx=0;xx<t.w;xx++)sum+=Math.abs(inkAt(x,y,xx,yy)-tf[yy*t.w+xx]);
-   const score=sum/total;
+  const fullAt=(x,y)=>{let sum=0;for(let yy=0;yy<t.h;yy++)for(let xx=0;xx<t.w;xx++)sum+=Math.abs(inkAt(x,y,xx,yy)-tf[yy*t.w+xx]);return sum/total};
+  for(let y=460;y<=510;y+=2)for(let x=840;x<=980;x+=2){
+   const score=fullAt(x,y);
+   if(score<local.score)local={score,x,y};
+  }
+  for(let y=local.y-2;y<=local.y+2;y++)for(let x=local.x-2;x<=local.x+2;x++){
+   const score=fullAt(x,y);
    if(score<local.score)local={score,x,y};
   }
   if(!perLabel[t.label]||local.score<perLabel[t.label].score)
