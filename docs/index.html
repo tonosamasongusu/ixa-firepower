@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v169</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v170</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -464,8 +464,8 @@ const CARD_BLOCKS={
  cost:{dx:22,dy:106,w:51,h:20}, // Costバッジの数字
 };
 const TROOP_TOURITSU=[[0,-1],[0,-1],[0,1],[0,-1],[1,-1],[1,-1],[2,1],[1,-1],[2,-1],[2,-1],[0,2],[2,-1],[3,-1],[3,-1],[3,-1],[1,3],[0,3],[2,3],[1,3],[0,3]]; // 兵種特性 槍0弓1馬2器3
-function readGrades(img){
- const seats=[0,1,2,3].map(i=>CARD_BLOCKS.grade.positions.map(([dx,dy])=>cardPos(i,dx,dy)));
+function readGrades(img,origins){
+ const seats=[0,1,2,3].map(i=>CARD_BLOCKS.grade.positions.map(([dx,dy])=>origins?[origins[i][0]+dx,origins[i][1]+dy]:cardPos(i,dx,dy)));
  const out=[];
  for(const seat of seats){
   const grades=[];
@@ -500,10 +500,31 @@ function readFront(bmp){
  if(bars.length>=4){
   const top=bars.reduce((a,b)=>b.y<a.y?b:a,bars[0]),k=median(bars.map(b=>b.w))/198;
   ctx.drawImage(bmp,890-top.x/k,533-top.y/k,bmp.width/k,bmp.height/k);
+  // Per-card processing (fina): crop each card from the ORIGINAL image and
+  // scale that card alone to canonical size, instead of reading all four
+  // from one whole-image resample. Smaller image per card, less scaling
+  // loss, and row-wise vertical compression is absorbed per card.
+  const sorted=[...bars].sort((a,b)=>a.y-b.y);
+  const ordered=[sorted[0],...sorted.slice(1).sort((a,b)=>a.x-b.x)];
+  for(const bar of ordered){
+   const ox=Math.round(890+(bar.x-top.x)/k-150),oy=Math.round(533+(bar.y-top.y)/k-518);
+   ctx.drawImage(bmp,bar.x-150*k,bar.y-518*k,370*k,561*k,ox,oy,370,561);
+  }
  }else ctx.drawImage(bmp,0,0,1111,1191);
  const img=pixels(canvas);
+ // Split into 4 cards first (fina): each card origin from its gauge bar,
+ // then read blocks inside that card. Whole-image fixed coordinates fail
+ // when one row shifts (phone screenshot bottom row ~18px higher).
+ let cardOrigins=CARD_BLOCKS.cards;
+ if(bars.length>=4){
+  const sorted=[...bars].sort((a,b)=>a.y-b.y);
+  const topBar=sorted[0],bottomBars=sorted.slice(1).sort((a,b)=>a.x-b.x);
+  const k=median(bars.map(b=>b.w))/198;
+  const toCard=b=>[Math.round(890+(b.x-topBar.x)/k-150),Math.round(533+(b.y-topBar.y)/k-518)];
+  cardOrigins=[toCard(topBar),...bottomBars.map(toCard)];
+ }
  try{
-  const grades=readGrades(img);window.__grades=grades;const ge=document.getElementById('gradeRead');if(ge)ge.textContent='統率読取: '+grades.map((g,i)=>'カード'+(i+1)+' 槍'+(g[0]||'?')+' 馬'+(g[1]||'?')+' 弓'+(g[2]||'?')+' 器'+(g[3]||'?')).join(' / ');
+  const grades=readGrades(img,cardOrigins);window.__grades=grades;const ge=document.getElementById('gradeRead');if(ge)ge.textContent='統率読取: '+grades.map((g,i)=>'カード'+(i+1)+' 槍'+(g[0]||'?')+' 馬'+(g[1]||'?')+' 弓'+(g[2]||'?')+' 器'+(g[3]||'?')).join(' / ');
   const charOrder=[0,2,1,3];
   for(let i=0;i<4;i++){
    const byChar={};
@@ -536,7 +557,9 @@ function readFront(bmp){
  // the last digit, then stop. Narrow runs add "1" once only.
  const soldiersRead=[0,0,0,0];
  try{
-  const soldierCards=CARD_BLOCKS.cards;
+  // Anchor-relative card origins from gauge bars (bottom row can sit
+  // ~18px higher than the canonical grid on phone screenshots).
+  const soldierCards=cardOrigins;
   const readSoldierCard=(ci,dy,hh,th)=>{
    const sx0=soldierCards[ci][0]+CARD_BLOCKS.soldiers.dx,sy0=soldierCards[ci][1]+dy;
    const smask=new Uint8Array(hh*145);
@@ -563,8 +586,55 @@ function readFront(bmp){
    const valid=sdigits.length>=3&&sdigits.length<=5&&val>0&&val<=20000;
    return{digits:sdigits,valid,ended,score:sdigits.length?scoreSum/sdigits.length:1};
   };
+  // Cell-pitch candidate: digits can fragment into narrow runs (0 -> 11)
+  // when the screenshot is vertically compressed. Read fixed-pitch cells
+  // from the first ink column; stop at the slash cell (centroid shift).
+  const readSoldierCells=(ci)=>{
+   // Row processing (fina): find the digit row band per card from the
+   // row-ink profile instead of one fixed crop for all four cards.
+   const th=120,pitch=10.5;
+   let dy=469,hh=12;
+   {
+    const bx0=soldierCards[ci][0]+CARD_BLOCKS.soldiers.dx,by0=soldierCards[ci][1];
+    const prof=[];
+    for(let r=455;r<490;r++){
+     let n=0;
+     for(let xx=0;xx<145;xx++){const ii=((by0+r)*img.w+(bx0+xx))*4;if(0.299*img.data[ii]+0.587*img.data[ii+1]+0.114*img.data[ii+2]>th)n++}
+     prof.push(n);
+    }
+    let start=-1;
+    for(let r=5;r<prof.length;r++){if(prof[r]>15){start=r;break}}
+    if(start>=0){
+     let end=start;
+     while(end+1<prof.length&&prof[end+1]>10)end++;
+     dy=455+start-1;hh=Math.max(10,Math.min(16,end-start+3));
+    }
+   }
+   const sx0=soldierCards[ci][0]+CARD_BLOCKS.soldiers.dx,sy0=soldierCards[ci][1]+dy;
+   const smask=new Uint8Array(hh*145);
+   for(let yy=0;yy<hh;yy++)for(let xx=0;xx<145;xx++){const ii=((sy0+yy)*img.w+(sx0+xx))*4;const gv=0.299*img.data[ii]+0.587*img.data[ii+1]+0.114*img.data[ii+2];smask[yy*145+xx]=gv>th?1:0}
+   let first=-1;
+   for(let xx=16;xx<145;xx++){let any=false;for(let yy=0;yy<hh;yy++)if(smask[yy*145+xx]){any=true;break}if(any){first=xx;break}}
+   if(first<0)return{digits:'',valid:false,ended:false,score:1};
+   let sdigits='',scoreSum=0,ended=false;
+   for(let c=0;c<6;c++){
+    const x0=Math.round(first+c*pitch);
+    let topX=0,topN=0,botX=0,botN=0;
+    for(let yy=0;yy<hh;yy++)for(let xx=x0;xx<x0+pitch;xx++){if(xx<0||xx>=145||!smask[yy*145+xx])continue;if(yy<5){topX+=xx;topN++}if(yy>=hh-5){botX+=xx;botN++}}
+    if(c>=3&&topN&&botN&&(topX/topN-botX/botN)>=1.2){ended=true;break}
+    const q=new Uint8Array(140);
+    for(let yy=0;yy<14;yy++)for(let xx=0;xx<10;xx++){const qx=x0+Math.floor(xx*pitch/10),qy=Math.floor(yy*hh/14);q[yy*10+xx]=(qx>=0&&qx<145)?smask[qy*145+qx]:0}
+    let bestScore=1,bestDigit=null;
+    for(const{d,q:tq}of digitTemps){let sum=0;for(let k=0;k<140;k++)sum+=Math.abs(q[k]-tq[k]);const sc=sum/140;if(sc<bestScore){bestScore=sc;bestDigit=d[0]}}
+    if(c>=3&&bestScore>0.28){ended=true;break}
+    sdigits+=bestDigit;scoreSum+=bestScore;
+   }
+   const val=parseInt(sdigits);
+   const valid=sdigits.length>=3&&sdigits.length<=5&&val>0&&val<=20000;
+   return{digits:sdigits,valid,ended,score:sdigits.length?scoreSum/sdigits.length:1};
+  };
   for(let ci=0;ci<4;ci++){
-   const cands=[readSoldierCard(ci,465,14,170),readSoldierCard(ci,462,17,100)].filter(c=>c.valid);
+   const cands=[readSoldierCard(ci,465,14,170),readSoldierCard(ci,462,17,100),readSoldierCells(ci)].filter(c=>c.valid);
    cands.sort((a,b)=>(b.ended-a.ended)||(a.score-b.score));
    if(cands.length){document.getElementById('cardSoldiers'+ci).value=cands[0].digits;soldiersRead[ci]=parseInt(cands[0].digits)}
   }
@@ -661,7 +731,7 @@ function readFront(bmp){
  const costDigitTemps={'0w':"11111100001101111000110111100010001111001000111100100011110010001111001000111100100011110010001111001000111100110111100011011110011111110001",'5w':"11111111001000000000100000000010000000001000000000111111000011111110001100111100000011110000001111001000111100100011110010011110001111110000",'0':"00111111000111001110011100111011100001111110000111111000011111100001111110000111111000011111100001111110000111011100111001110011100011111100",'7':"00111111111111111111111111111101111111110000001110000001111000000111000000111100000011100000011110000001110000000111000000011100000011110000",'6':"00011111000011111110001111111101110000100111001100011111110011111111101111111111011100011101110001110111000111011110111100111111100001111100",'5':"00111111100111111111011111111001111000000111100000011111110001111111100111111111000000111100000001110100000111111000111101111111100011111100",'4':"00000011110000011111000001111100000111110000111111000111111100011111110011101111011110111111111111111111111111011111111100000111110000001110"};
  const cardCosts=[];
  try{
-  const costCards=CARD_BLOCKS.cards;
+  const costCards=cardOrigins;
   for(let ci=0;ci<4;ci++){
    const cx0=costCards[ci][0]+CARD_BLOCKS.cost.dx,cy0=costCards[ci][1]+CARD_BLOCKS.cost.dy;
    const cmask=new Uint8Array(20*51);
