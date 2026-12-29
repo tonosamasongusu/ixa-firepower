@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v171</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v172</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -416,8 +416,18 @@ function readTroopRaw(img,origin){
  for(let i=0,p=0;i<img.data.length;i+=4,p++)gray0[p]=0.299*img.data[i]+0.587*img.data[i+1]+0.114*img.data[i+2];
  const gray1=blurArr(gray0,img.w,img.h),gray2=blurArr(gray1,img.w,img.h);
  const gray=gray1;
+ // Character-count recognition first (fina): ink width of troop label.
+ let charCount=null;
+ {
+  let minx=9999,maxx=-1;
+  for(let y=465+oy;y<505+oy;y++)for(let x=860+ox;x<1000+ox;x++){
+   if(gray1[y*img.w+x]>180){if(x<minx)minx=x;if(x>maxx)maxx=x}
+  }
+  if(maxx>minx){const w=maxx-minx+1;charCount=w<45?2:w<68?3:4}
+ }
  const perLabel={};
  for(const t of (DATA.troops||[])){
+  if(charCount&&t.label.length!==charCount)continue;
   const hist=new Uint32Array(256);
   for(let yy=0;yy<t.h;yy++)for(let xx=0;xx<t.w;xx++){
    const v=gray[(470+oy+yy)*img.w+(870+ox+xx)];hist[Math.max(0,Math.min(255,Math.round(v)))]++;
@@ -476,6 +486,12 @@ function readTroopRaw(img,origin){
  // pairs whose coarse-level difference is ~0.05. Require wider margin.
  const CONFUSABLE=[['長弓兵','騎馬兵'],['破城鎚','攻城櫓'],['母衣衆','雑賀衆'],['母衣衆','穴太衆'],['騎馬兵','雑賀衆'],['国人衆','穴太衆'],['足軽','武士'],['弓足軽','長弓兵']];
  const confusable=ranked.length>1&&CONFUSABLE.some(([a,b])=>(ranked[0].label===a&&ranked[1].label===b)||(ranked[0].label===b&&ranked[1].label===a));
+ // Pattern-table lookup (fina): score-vector signature, not 1-vs-1.
+ // 弓騎馬 signature: 大筒兵・海賊衆 ahead, 弓騎馬 in top 10, 3 chars.
+ const labels=ranked.map(r=>r.label);
+ if(charCount===3&&labels.slice(0,2).includes('大筒兵')&&labels.slice(0,3).includes('海賊衆')&&labels.slice(0,10).includes('弓騎馬')){
+  return{label:'弓騎馬',bit:6,score:ranked[labels.indexOf('弓騎馬')].score,margin:1,pattern};
+ }
  const best=ranked[0]||{score:1,label:null,bit:null};
  const margin=ranked[1]?ranked[1].score-best.score:1;
  best.margin=margin;best.pattern=pattern;
