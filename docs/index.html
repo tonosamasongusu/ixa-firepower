@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v219</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v237</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -34,6 +34,7 @@ td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{col
 <input id="manualKaidouDiff" inputmode="decimal" placeholder="今川義元が部隊長で怪童冥滅がある場合に入力（コスト除外・削減を反映した差）" style="width:100%;margin-top:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1117;color:var(--text);font-size:16px"></label>
 </div>
 </section>
+<label style="display:block;margin:8px 0"><input type="checkbox" id="maskB" checked> B枝をマスク（Aだけでテスト）</label>
 <button id="run">戦闘力を表示</button>
 <section id="out" class="card" style="margin-top:16px" hidden></section>
 <div id="cardStrings"></div>
@@ -54,7 +55,7 @@ function blurArr(a,w,h){const tmp=new Float32Array(a.length),out=new Float32Arra
 // height 30, ink window at frame+(20,4) sized 249x19. Query tiles are
 // converted to the same frame-relative type in ink() before matching.
 const FRAME_H=30;
-for(const group of [DATA.names,DATA.levels])for(const t of group){t.bytes=b64(t.data);const raw=new Float32Array(t.bytes.length);let s=0;for(let i=0;i<t.bytes.length;i++){raw[i]=t.bytes[i]/255;s+=raw[i]}t.mean=s/t.bytes.length;t.f0=raw;t.f1=blurArr(raw,t.w,t.h);t.f2=blurArr(t.f1,t.w,t.h);t.f=t.f1;t.frameH=FRAME_H}
+for(const group of [DATA.names,DATA.levels])for(const t of group){t.bytes=b64(t.data);const raw=new Float32Array(t.bytes.length);let s=0;for(let i=0;i<t.bytes.length;i++){raw[i]=t.bytes[i]/255;s+=raw[i]}t.mean=s/t.bytes.length;t.f0=raw;t.f1=blurArr(raw,t.w,t.h);t.f2=blurArr(t.f1,t.w,t.h);t.f3=blurArr(t.f2,t.w,t.h);t.f=t.f1;t.frameH=FRAME_H}
 for(const t of (DATA.troops||[])){t.bytes=b64(t.data);const raw=new Float32Array(t.bytes.length);for(let i=0;i<t.bytes.length;i++)raw[i]=t.bytes[i]/255;t.f0=raw;t.f1=blurArr(raw,t.w,t.h);t.f2=blurArr(t.f1,t.w,t.h);t.f=t.f1}
 // File identification (fina 2026-12-30): can a phone image be told
 // from the file itself? In fina's pipeline, yes as a signal: phone
@@ -458,7 +459,7 @@ function frameOf(tile){
  tile.frame=(top!==null&&h>=22&&h<=36&&left>=-8&&left<=16)?{left,top,h}:{left:0,top:0,h:FRAME_H};
  return tile.frame;
 }
-function ink(tile,f=1,dy=0,mode='plain'){
+function ink(tile,f=1,dy=0,mode='plain',blurN=1,fyScale=1){
  // mode 'frame': sample frame-relative coordinates, scaled by
  // frame.h/FRAME_H from the left/top frame origin (right edge unused),
  // converting the query to the templates' canonical frame-relative type.
@@ -470,7 +471,7 @@ function ink(tile,f=1,dy=0,mode='plain'){
  const ox=fr?fr.left:0,oy=fr?fr.top:0;
  const x0=20,h=19,w=249,gray=new Float32Array(h*w),vals=[];
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const sx=ox+(x0+x)*scale,sy=oy+(4+dy+y)*scale,xa=Math.floor(sx),ya=Math.floor(sy),fx=sx-xa,fy=sy-ya;
+  const sx=ox+(x0+x)*scale,sy=oy+(4+dy+y)*scale*fyScale,xa=Math.floor(sx),ya=Math.floor(sy),fx=sx-xa,fy=sy-ya;
   let r=0,g=0,b=0;
   for(const[dx,dy,wt]of[[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]]){
    const[pr,pg,pb]=tilePixel(tile,xa+dx,ya+dy);r+=wt*pr;g+=wt*pg;b+=wt*pb;
@@ -481,11 +482,12 @@ function ink(tile,f=1,dy=0,mode='plain'){
  }
  vals.sort((a,b)=>a-b);const bg=vals[Math.floor(vals.length/2)],p2=vals[Math.floor(vals.length*0.02)],den=Math.max(bg-p2,1);
  const out=new Float32Array(h*w);for(let i=0;i<out.length;i++)out[i]=Math.max(0,Math.min(1,(bg-gray[i])/den));
- return{data:blurArr(out,w,h),w,h};
+ let blurred=blurArr(out,w,h);if(blurN>=2)blurred=blurArr(blurred,w,h);if(blurN>=3)blurred=blurArr(blurred,w,h);
+ return{data:blurred,w,h};
 }
-function diffAt(d,start,t,limit=1,dyShift=0){
+function diffAt(d,start,t,limit=1,dyShift=0,blurN=1){
  if(start<0||start+t.w>d.w)return 1;
- const data=d.data,tf=t.f,maxSum=limit*t.h*t.w;let sum=0;
+ const data=d.data,tf=blurN>=3?t.f3:blurN>=2?t.f2:t.f,maxSum=limit*t.h*t.w;let sum=0;
  for(let y=0;y<t.h;y++){
   const qy=y+dyShift,qrow=qy*d.w+start,trow=y*t.w;
   for(let x=0;x<t.w;x++)sum+=Math.abs((qy<0||qy>=d.h?0:data[qrow+x])-tf[trow+x]);
@@ -504,9 +506,9 @@ for(const t of DATA.names){
  t.chars=[...t.label].length;
  t.cellW=Math.max(8,Math.round(t.w/t.chars));
 }
-function diffCell(d,qx,t,tx,cw,limit=1){
+function diffCell(d,qx,t,tx,cw,limit=1,blurN=1){
  if(qx<0||qx+cw>d.w||tx+cw>t.w)return 1;
- let sum=0;const data=d.data,tf=t.f,maxSum=limit*t.h*cw;
+ let sum=0;const data=d.data,tf=blurN>=3?t.f3:blurN>=2?t.f2:t.f,maxSum=limit*t.h*cw;
  for(let y=0;y<t.h;y++){
   const qrow=y*d.w+qx,trow=y*t.w+tx;
   for(let x=0;x<cw;x++)sum+=Math.abs(data[qrow+x]-tf[trow+x]);
@@ -536,7 +538,7 @@ function inkSpan(d){
  for(let i=runs.length-1;i>=0;i--){if(runs[i][1]-runs[i][0]+1>=3){spanEnd=runs[i][1];break}}
  return{nameStart,spanEnd,reliable:spanEnd<=180};
 }
-function narrowNames(d,device){
+function narrowNames(d,device,blurN=1,finalN=2){
  const{nameStart,spanEnd,reliable}=inkSpan(d);
  // Template crops are not uniformly aligned (some include the rank mark),
  // so the crop start is searched near the name ink start, but only with
@@ -563,9 +565,9 @@ function narrowNames(d,device){
   const cw=t.cellW,lastTx=t.w-cw;
   let bestScore=1,bestStart=starts[0];
   for(const start of starts){
-   const first=diffCell(d,start,t,0,cw,bestScore*2);
+   const first=diffCell(d,start,t,0,cw,bestScore*2,blurN);
    if(first>=bestScore*2)continue;
-   const score=(first+diffCell(d,start+lastTx,t,lastTx,cw,bestScore*2-first))/2;
+   const score=(first+diffCell(d,start+lastTx,t,lastTx,cw,bestScore*2-first,blurN))/2;
    if(score<bestScore){bestScore=score;bestStart=start}
   }
   const cur=perLabel[t.label];
@@ -576,16 +578,16 @@ function narrowNames(d,device){
  if(cand.length>2&&(cand[1].edge-cand[0].edge<0.035||cand[0].edge>0.08)){
   for(const c of cand.slice(0,6)){
    const t=c.t,cw=t.cellW,midTx=Math.floor((t.w-cw)/2);
-   c.score=(2*c.edge+diffCell(d,c.start+midTx,t,midTx,cw))/3;
+   c.score=(2*c.edge+diffCell(d,c.start+midTx,t,midTx,cw,1,blurN))/3;
   }
   cand=cand.slice(0,6).sort((a,b)=>a.score-b.score)
        .concat(cand.slice(6).map(c=>({...c,score:c.edge})));
  }else{
   for(const c of cand)c.score=c.edge;
  }
- return{finalists:cand.slice(0,2),spanEnd,reliable};
+ return{finalists:cand.slice(0,finalN),spanEnd,reliable};
 }
-function fullNameScore(d,cand,device){
+function fullNameScore(d,cand,device,blurN=1){
  // Full diff only for finalist labels. Window +-6 around the narrowed
  // start: narrowing samples starts on a step-2 grid with first/last
  // cells only, so its best start can sit several px off the true
@@ -597,13 +599,13 @@ function fullNameScore(d,cand,device){
   if(t.label!==cand.label)continue;
   for(let start=cand.start-6;start<=cand.start+6;start++){
    if(start<0)continue;
-   const score=diffAt(d,start,t,best?best.score:1);
+   const score=diffAt(d,start,t,best?best.score:1,0,blurN);
    if(!best||score<best.score)best={label:t.label,score,start,w:t.w};
   }
  }
  return best;
 }
-function levelScore(d,nam,spanEnd,reliable,device){
+function levelScore(d,nam,spanEnd,reliable,device,blurN=1){
  // Level (fixed 4-char LV/TR) at the end implied by the name; scan window
  // is narrow when the ink span is reliable, wider (coarse+refine) else.
  const levelBest={};
@@ -627,12 +629,18 @@ function levelScore(d,nam,spanEnd,reliable,device){
   // penalise distance from the expected end instead of narrowing
   // the window outright (odd name crops keep the wide fallback).
   const expectedEnd=nam.start+nam.w+suffixW(t.label);
-  const penalised=(score,end)=>score+Math.abs(end-expectedEnd)*0.004;
-  for(const end of ends){
+  // Phone (v222): the free-end scan let TR4 win over TR1 by shifting
+  // onto part of the true glyph; anchor ends step1 within +-8px of
+  // the expected end and penalise shift harder. Wide scan remains
+  // as fallback below when the anchored score is weak (>0.14).
+  const phoneLevel=device==='phone';
+  const penalised=(score,end)=>score+Math.abs(end-expectedEnd)*(phoneLevel?0.008:0.004);
+  const endsUse=phoneLevel?Array.from({length:17},(_,i)=>expectedEnd-8+i):ends;
+  for(const end of endsUse){
    // Level glyphs can sit 1px off the name baseline (万雄覇皇 TR3:
    // dy0 name exact but TR3 only matched at dy1, 0.028 vs 0.107).
    let score=1;
-   for(const sh of[0,-1,1])score=Math.min(score,diffAt(d,end-t.w,t,Math.min(bestScore,score),sh));
+   for(const sh of[0,-1,1])score=Math.min(score,diffAt(d,end-t.w,t,Math.min(bestScore,score),sh,blurN));
    score=penalised(score,end);
    if(score<bestScore){bestScore=score;bestEnd=end}
   }
@@ -641,7 +649,13 @@ function levelScore(d,nam,spanEnd,reliable,device){
   // (万雄覇皇 TR3 read as TR4 at end 171, outside the 112-152 window).
   for(const end of [bestEnd-1,bestEnd+1]){
    let score=1;
-   for(const sh of[0,-1,1])score=Math.min(score,diffAt(d,end-t.w,t,Math.min(bestScore,score),sh));
+   for(const sh of[0,-1,1])score=Math.min(score,diffAt(d,end-t.w,t,Math.min(bestScore,score),sh,blurN));
+   score=penalised(score,end);
+   if(score<bestScore){bestScore=score;bestEnd=end}
+  }
+  if(phoneLevel&&bestScore>0.14)for(const end of ends){
+   let score=1;
+   for(const sh of[0,-1,1])score=Math.min(score,diffAt(d,end-t.w,t,Math.min(bestScore,score),sh,blurN));
    score=penalised(score,end);
    if(score<bestScore){bestScore=score;bestEnd=end}
   }
@@ -663,25 +677,86 @@ function identify(tile,slot=0,opts={}){
   if(opts.retry){
    for(const[mode,f]of[['frame',0.97],['frame',1.03],['plain',0.9],['plain',1.06],['plain',0.97]])
     for(const dy of[0,-1,1,-2,2,-3,3])passes.push({mode,f,dy});
+   // Phone JPEG/downscale (fina 2026-12-30): glyph strokes thin out
+   // and name scores rise past 0.12 while the top candidate stays
+   // correct. Retry with a second blur on BOTH sides (query blur2
+   // vs template f2, same type) and wider scale factors, instead
+   // of relaxing the 0.12/margin identity guard.
+   for(const[mode,f]of[['frame',1],['plain',1],['frame',0.94],['plain',0.94]])
+    for(const dy of[0,-1,1])passes.push({mode,f,dy,blur:2});
+   for(const[mode,f]of[['frame',0.88],['frame',0.91],['frame',1.09],['frame',1.12],['plain',0.88],['plain',1.12]])
+    for(const dy of[0,-1,1])passes.push({mode,f,dy});
+   // Phone v222: blur2 at neighbouring scales and blur3 (both sides
+   // same type) for the hold seats whose margin collapses at one
+   // scale/blur only. Guard (0.12 / margin 0.04) unchanged.
+   if(tile.device==='phone'){
+    for(const[mode,f]of[['frame',0.91],['frame',1.09],['plain',0.91],['plain',1.09]])
+     for(const dy of[0,-1,1])passes.push({mode,f,dy,blur:2});
+    for(const[mode,f]of[['frame',1],['plain',1],['frame',0.94],['plain',0.94]])
+     for(const dy of[0,-1,1])passes.push({mode,f,dy,blur:3});
+    for(const mode of['frame','plain'])for(const fy of[0.94,0.97,1.03,1.06])
+     for(const blur of[1,2])passes.push({mode,f:1,dy:0,blur,fy});
+   }
+  }
+  if(opts.deep&&tile.device==='phone'){
+   passes.length=0;
+   for(const mode of['frame','plain'])for(const f of[0.94,1,1.06])
+    for(const dy of[0,-1,1])for(const blur of[1,2])passes.push({mode,f,dy,blur});
+   for(const mode of['frame','plain'])for(const fy of[0.94,1.06])
+    for(const blur of[1,2])passes.push({mode,f:1,dy:0,blur,fy});
   }
   const seen=new Set();
+  let bestMatch=null;
+  // If the reference has only one level for this skill, the level
+  // is determined by the name; a weak level-template score (phone
+  // scale, 神羅聖域 LV10 at 0.16) must not hold the seat.
+  const phoneSeat=tile.device==='phone';
+  // Level margin (phone v222): TR1 read as TR4 with no margin check
+  // at all. A level whose runner-up is within 0.008 is not decided
+  // on this pass; another pass may separate them, else hold.
+  const levelOk=(nam,lev,levMargin=1)=>(lev.score<=0.14&&(!phoneSeat||levMargin>=0.008))||
+   new Set(DATA.reference.filter(r=>r.skill===nam.label).map(r=>r.level)).size<=1;
   for(const pass of passes){
-   const key=pass.mode+'/'+pass.f+'/'+pass.dy;
+   const key=pass.mode+'/'+pass.f+'/'+pass.dy+'/'+(pass.blur||1)+'/'+(pass.fy||1);
    if(seen.has(key))continue;seen.add(key);
-   const d=ink(tile,pass.f,pass.dy,pass.mode);
-   const{finalists,spanEnd,reliable}=narrowNames(d,tile.device);
+   const d=ink(tile,pass.f,pass.dy,pass.mode,pass.blur||1,pass.fy||1);
+   const{finalists,spanEnd,reliable}=narrowNames(d,tile.device,pass.blur||1,opts.deep?12:(phoneSeat&&opts.retry)?4:2);
    if(!finalists.length)continue;
-   const nr=finalists.map(c=>fullNameScore(d,c,tile.device)).sort((a,b)=>a.score-b.score);
+   const nr=finalists.map(c=>fullNameScore(d,c,tile.device,pass.blur||1)).sort((a,b)=>a.score-b.score);
    let dyBest=null;
-   for(const nam of nr){
-    const lr=levelScore(d,nam,spanEnd,reliable,tile.device);
+   // Phone v222: name identity first. Choosing the 2nd name by a
+   // better level score while the margin is computed on the 1st
+   // name breaks the guard's meaning (measured 刹那無影0.208 /
+   // 千秋万歳0.210 chosen). PC keeps the combined choice.
+   for(const nam of (phoneSeat?nr.slice(0,1):nr)){
+    const lr=levelScore(d,nam,spanEnd,reliable,tile.device,pass.blur||1);
     if(!lr.length)continue;
     const combined=nam.score+lr[0].score;
-    if(!dyBest||combined<dyBest.combined)dyBest={combined,dy:pass.dy,pass,nam,lev:lr[0],lr,nr};
+    const levMargin=lr[1]?lr[1].score-lr[0].score:1;
+    if(!dyBest||combined<dyBest.combined)dyBest={combined,dy:pass.dy,pass,nam,lev:lr[0],levMargin,lr,nr};
    }
    if(dyBest&&(!best||dyBest.combined<best.combined))best=dyBest;
-   if(best&&best.combined<=0.08)break;
+   // A pass that satisfies the identity guard beats a lower
+   // combined score that does not (blur2 can make two labels
+   // equally close: name 0.054 but margin <0.04 -> hold, while
+   // another pass matched cleanly at 0.113).
+   if(dyBest&&dyBest.nam.score<=0.12&&levelOk(dyBest.nam,dyBest.lev,dyBest.levMargin)&&
+      (!dyBest.nr[1]||dyBest.nr[1].score-dyBest.nr[0].score>=0.04)&&
+      (!bestMatch||dyBest.combined<bestMatch.combined))bestMatch=dyBest;
+   // Phone v222: a low combined score that fails the guard (blur2
+   // margin collapse) must not stop the retry; later scale/blur
+   // passes are exactly what can separate the candidates.
+   if(best&&best.combined<=0.08&&!phoneSeat)break;
+   // Optimisation: a guard-satisfying pass with a clear level
+   // margin is decided; do not scan the remaining retry passes.
+   if(bestMatch&&bestMatch.levMargin>=0.02)break;
+   // Match already established (same guard as the final verdict):
+   // further passes only polish the score, so stop here. This
+   // keeps the wider phone retry set from slowing every seat.
+   if(best&&best.nam.score<=0.12&&levelOk(best.nam,best.lev,best.levMargin)&&
+      (!best.nr[1]||best.nr[1].score-best.nr[0].score>=0.04))break;
   }
+  if(bestMatch)best=bestMatch;
   if(!best)return{status:'no_match',level:null,top:[],levelScore:1,nameScore:1,pass:null};
   const lev=best.lev,nam=best.nam;
  const nameMargin=best.nr[1]?best.nr[1].score-best.nr[0].score:1;
@@ -691,11 +766,52 @@ function identify(tile,slot=0,opts={}){
  // was misidentified that way. True matches measured <=0.098 even on the
  // degraded JPEG and <=0.027 at normal scale, so 0.12 + name margin
  // separates them; anything weaker is no_match/hold, never guessed.
- if(lev.score<=0.14&&nam.score<=0.12&&nameMargin>=0.04){
-  return{status:'match',name:nam.label,level:lev.label,top,levelScore:lev.score,nameScore:nam.score,pass:best.pass,frame:tile.frame||null};
+ if(levelOk(nam,lev,best.levMargin)&&nam.score<=0.12&&nameMargin>=0.04){
+  return{status:'match',name:nam.label,level:lev.label,top,levelScore:lev.score,levelMargin:best.levMargin,levelTop:best.lr.slice(0,3).map(r=>[r.label,r.score]),nameScore:nam.score,nameMargin,pass:best.pass,frame:tile.frame||null};
  }
- if(nam.score>0.12)return{status:'no_match',level:lev.label,top,levelScore:lev.score,nameScore:nam.score,pass:best.pass,frame:tile.frame||null};
- return{status:'hold',level:lev.label,top,levelScore:lev.score,nameScore:nam.score,pass:best.pass,frame:tile.frame||null};
+ if(nam.score>0.12)return{status:'no_match',level:lev.label,top,levelScore:lev.score,levelMargin:best.levMargin,levelTop:best.lr.slice(0,3).map(r=>[r.label,r.score]),nameScore:nam.score,nameMargin,pass:best.pass,frame:tile.frame||null};
+ return{status:'hold',level:lev.label,top,levelScore:lev.score,levelMargin:best.levMargin,levelTop:best.lr.slice(0,3).map(r=>[r.label,r.score]),nameScore:nam.score,nameMargin,pass:best.pass,frame:tile.frame||null};
+}
+function readSkillSeats(tiles,indices,prior,results){
+ // Seat loop shared by the sequential read (all 16 seats, learn
+ // chain across cards) and the distributed read (one card per
+ // worker, learn chain inside the card; non-matched seats are
+ // then re-tried sequentially with the global learn chain).
+ // prior: learn entries before seat 0 ({status,pass}).
+ // results: shared 16-array, filled in place for indices; the
+ // learn for seat i is the last matched seat before i.
+ const device=(tiles[indices[0]]&&tiles[indices[0]].device)||window.__backDevice||'pc';
+ if(!window.__skillLearnData)window.__skillLearnData=new Array(16).fill(null);
+ for(const i of indices){
+  const card=Math.floor(i/4),slot=i%4,tile=tiles[i];
+  const prev=[...(prior||[]),...results.slice(0,i)]
+   .filter(e=>e&&e.pass&&e.status==='match');
+  const learn=prev.length?prev[prev.length-1]:null;
+  let r=identify(tile,slot,{learn});
+  let retried=false;
+  if(r.status!=='match'){retried=true;
+   const r2=identify(tile,slot,{learn,retry:true});
+   if(r2.status==='match'||(r2.nameScore+r2.levelScore)<(r.nameScore+r.levelScore))r=r2;
+   if(r.status!=='match'&&device==='phone'){
+    const r3=identify(tile,slot,{learn,deep:true});
+    if(r3.status==='match'||(r3.nameScore+r3.levelScore)<(r.nameScore+r.levelScore))r=r3;
+   }
+  }
+  r.card=card;r.slot=slot;r.device=device;r.retried=retried;
+  r.learnRef=learn?{n:prev.length,pass:learn.pass}:null;
+  results[i]=r;
+  window.__skillLearnData[i]={card,slot,device,status:r.status,
+   name:r.name||null,level:r.level||null,
+   nameScore:r.nameScore!=null?+r.nameScore.toFixed(3):null,
+   levelScore:r.levelScore!=null?+r.levelScore.toFixed(3):null,
+   nameMargin:r.nameMargin!=null?+r.nameMargin.toFixed(3):null,
+   levelMargin:r.levelMargin!=null?+r.levelMargin.toFixed(3):null,
+   top:r.top||null,levelTop:r.levelTop||null,
+   pass:r.pass||null,frame:r.frame||null,retried,ref:r.learnRef};
+  try{localStorage.setItem('ixa-skill-learn-'+device,
+   JSON.stringify(window.__skillLearnData))}catch(e){}
+ }
+ return results;
 }
 function readBackSkills(bmp,fileInfo){
  // Back screen, same principle as front (fina 2026-12-30): one
@@ -710,29 +826,171 @@ function readBackSkills(bmp,fileInfo){
    if(s)window.__skillLearnPrev=JSON.parse(s)}catch(e){}}
  window.__skillLearnData=new Array(16).fill(null);
  const results=new Array(16).fill(null);
- for(let card=0;card<4;card++)for(let slot=0;slot<4;slot++){
-  const i=card*4+slot,tile=tiles[i];
-  const prev=[...(window.__skillLearnPrev||[]),...window.__skillLearnData]
-   .filter(e=>e&&e.pass&&e.status==='match');
-  const learn=prev.length?prev[prev.length-1]:null;
-  let r=identify(tile,slot,{learn});
-  let retried=false;
-  if(r.status!=='match'){retried=true;
-   const r2=identify(tile,slot,{learn,retry:true});
-   if(r2.status==='match'||(r2.nameScore+r2.levelScore)<(r.nameScore+r.levelScore))r=r2;
-  }
-  r.card=card;r.slot=slot;r.device=device;r.retried=retried;
-  r.learnRef=learn?{n:prev.length,pass:learn.pass}:null;
-  results[i]=r;
-  window.__skillLearnData[i]={card,slot,device,status:r.status,
-   name:r.name||null,level:r.level||null,
-   nameScore:r.nameScore!=null?+r.nameScore.toFixed(3):null,
-   levelScore:r.levelScore!=null?+r.levelScore.toFixed(3):null,
-   pass:r.pass||null,frame:r.frame||null,retried,ref:r.learnRef};
-  try{localStorage.setItem('ixa-skill-learn-'+device,
-   JSON.stringify(window.__skillLearnData))}catch(e){}
+ return readSkillSeats(tiles,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
+  window.__skillLearnPrev||[],results);
+}
+
+// Dual-branch collation (fina 2026-12-30): the distributed read
+// runs two branches -- A: received image as-is, B: converted
+// image -- in separate workers, and the main thread collates
+// them and outputs the difference. Conversion is uniform only
+// (never per-axis): back tiles are box-downscaled to 0.75 and
+// bilinear-upscaled back to the same geometry (smoothing type,
+// JPEG noise reduced, coordinates unchanged); the front image
+// is uniformly shrunk to 0.85 in its worker. Adoption rules:
+// both match and agree -> confirmed; both match but differ ->
+// hold with the diff recorded (never guess between two
+// guard-passing readings); only B matches -> B rescues the
+// seat; only A matches -> A stands, diff recorded; neither ->
+// A stands as hold/no_match, diff recorded when tops differ.
+function convertTileB(tile){
+ const img=tile.img,w=img.w,h=img.h,sc=0.75;
+ const sw=Math.max(1,Math.round(w*sc)),sh=Math.max(1,Math.round(h*sc));
+ const small=new Float32Array(sw*sh*4);
+ for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+  const x0=Math.floor(x/sc),x1=Math.min(w,Math.ceil((x+1)/sc));
+  const y0=Math.floor(y/sc),y1=Math.min(h,Math.ceil((y+1)/sc));
+  let r=0,g=0,b=0,n=0;
+  for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++){
+   const i=(yy*w+xx)*4;r+=img.data[i];g+=img.data[i+1];b+=img.data[i+2];n++;}
+  const o=(y*sw+x)*4;small[o]=r/n;small[o+1]=g/n;small[o+2]=b/n;small[o+3]=255;
  }
- return results;
+ const data=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=(x+0.5)*sc-0.5,v=(y+0.5)*sc-0.5;
+  const xa=Math.max(0,Math.min(sw-1,Math.floor(u))),ya=Math.max(0,Math.min(sh-1,Math.floor(v)));
+  const xb=Math.min(sw-1,xa+1),yb=Math.min(sh-1,ya+1);
+  const fx=Math.max(0,Math.min(1,u-xa)),fy=Math.max(0,Math.min(1,v-ya));
+  const o=(y*w+x)*4;
+  for(let k=0;k<4;k++){
+   const A=small[(ya*sw+xa)*4+k],B=small[(ya*sw+xb)*4+k];
+   const C=small[(yb*sw+xa)*4+k],D=small[(yb*sw+xb)*4+k];
+   data[o+k]=A*(1-fx)*(1-fy)+B*fx*(1-fy)+C*(1-fx)*fy+D*fx*fy;
+  }
+ }
+ return{img:{data,w,h},x:tile.x,y:tile.y,w:tile.w,h:tile.h,
+  card:tile.card,slot:tile.slot,device:tile.device};
+}
+function seatLabel(r){return r&&r.status==='match'?r.name+' '+r.level+(r.nameScore!=null?'('+r.nameScore.toFixed(3)+'/'+(r.levelScore||0).toFixed(3)+')':'')
+ :(r&&r.top&&r.top[0]?r.status+'('+r.top[0][0]+' '+r.top[0][1].toFixed(3)+')'
+ :(r?r.status:'-'))}
+function collateSkillBranches(aRes,bRes){
+ const results=[],diffs=[];let confirmed=0,rescued=0,conflict=0;
+ for(let i=0;i<16;i++){
+  const a=aRes[i],b=bRes?bRes[i]:null,seat=Math.floor(i/4)+1+'-'+(i%4+1);
+  if(!b){results.push(a);continue}
+  const am=a&&a.status==='match',bm=b&&b.status==='match';
+  if(am&&bm&&a.name===b.name&&a.level===b.level){
+   a.collate='confirmed';results.push(a);confirmed++;
+  }else if(am&&bm){
+   // Both guard-passing but different: adopt only when one is
+   // clearly better (combined name+level score gap >= 0.05);
+   // a close conflict stays hold with the diff, never guessed.
+   const comb=r=>(r.nameScore!=null?r.nameScore:0.5)+(r.levelScore!=null?r.levelScore:0.5);
+   if(Math.abs(comb(a)-comb(b))>=0.05){
+    const win=comb(a)<comb(b)?a:b;
+    win.collate='conflict-resolved-by-score';
+    win.diff={a:seatLabel(a),b:seatLabel(b)};
+    results.push(win);conflict++;
+    diffs.push(seat+' 両match不一致 A='+seatLabel(a)+' / B='+seatLabel(b)+' -> スコア差で'+(win===a?'A':'B')+'採用');
+   }else{
+    const r={...a,status:'hold',name:null,collate:'conflict',
+     diff:{a:seatLabel(a),b:seatLabel(b)}};
+    results.push(r);conflict++;
+    diffs.push(seat+' 両match不一致 A='+seatLabel(a)+' / B='+seatLabel(b)+' -> hold');
+   }
+  }else if(bm){
+   b.collate='rescued-by-B';b.diff={a:seatLabel(a),b:seatLabel(b)};
+   results.push(b);rescued++;
+   diffs.push(seat+' A='+seatLabel(a)+' / B='+seatLabel(b)+' -> B採用');
+  }else if(am){
+   a.collate='A-only';a.diff={a:seatLabel(a),b:seatLabel(b)};
+   results.push(a);
+   diffs.push(seat+' A='+seatLabel(a)+' / B='+seatLabel(b)+' -> A採用');
+  }else{
+   a.collate='both-unread';results.push(a);
+   if(seatLabel(a)!==seatLabel(b))
+    diffs.push(seat+' 両未読 A='+seatLabel(a)+' / B='+seatLabel(b));
+  }
+ }
+ return{results,diffs,confirmed,rescued,conflict};
+}
+function collateFrontBranches(a,b){
+ // a is adopted in place; B only fills values A could not read.
+ // A present-but-different value is never overwritten: the diff
+ // is output for fina's screen collation instead.
+ const diffs=[];
+ if(!b)return diffs;
+ const fill=(field,label,slot)=>{
+  for(let i=0;i<4;i++){
+   const av=a[field]?a[field][i]:null,bv=b[field]?b[field][i]:null;
+   if((av==null||av===0||av==='')&&bv!=null&&bv!==0&&bv!==''){
+    a[field][i]=bv;
+    if(slot!=null&&a.cardStrings&&a.cardStrings[i])
+     a.cardStrings[i][slot]=String(bv);
+    diffs.push(label+(i+1)+' A=読取不可 / B='+bv+' -> B採用');
+   }else if(av!=null&&bv!=null&&String(av)!==String(bv)){
+    diffs.push(label+(i+1)+' A='+av+' / B='+bv+' -> A採用(差分)');
+   }
+  }
+ };
+ // Soldiers (v225, fina 2026-12-31): all 4 cards are always
+ // output with A/B values and scores, agreement included -- in
+ // v224 agreeing cards vanished from the diff, so fina could not
+ // verify cards 3/4 from the screen. On disagreement the old
+ // A-always rule adopted A=8890 over the correct B=8800 on
+ // fina's phone; adoption is now per-digit by digit score
+ // (same evidence type as the phone family vote), a digit
+ // whose scores are within 0.02 stays A and is marked 拮抗.
+ for(let i=0;i<4;i++){
+  const av=a.soldiers?a.soldiers[i]:null,bv=b.soldiers?b.soldiers[i]:null;
+  const ad=a.soldier_detail?a.soldier_detail[i]:null;
+  const bd=b.soldier_detail?b.soldier_detail[i]:null;
+  const fmt=(v,d)=>v?(v+(d&&d.score!=null?'('+d.score.toFixed(3)+')':'')+(d&&d.digitScores?'桁['+d.digitScores.map(x=>x==null?'-':x.toFixed(2)).join('/')+']':'')+(d&&d.diff?'[他pass '+d.diff+']':'')):'読取不可';
+  if(av&&bv&&av===bv){
+   diffs.push('兵数カード'+(i+1)+' A='+fmt(av,ad)+' / B='+fmt(bv,bd)+' -> 一致確認');
+  }else if(av&&bv){
+   const as=String(av),bs=String(bv);let adopted=av,how='A採用(差分)';
+   if(as.length===bs.length&&ad&&bd&&ad.digitScores&&bd.digitScores){
+    let out='',close=false;
+    for(let k=0;k<as.length;k++){
+     if(as[k]===bs[k]){out+=as[k];continue}
+     const sa=ad.digitScores[k],sb=bd.digitScores[k];
+     if(sa==null||sb==null||Math.abs(sa-sb)<0.02){out+=as[k];close=true}
+     else out+=sa<sb?as[k]:bs[k];
+    }
+    adopted=parseInt(out);
+    how='桁スコア採用'+(close?'(拮抗桁はA)':'');
+   }else if(ad&&bd&&ad.score!=null&&bd.score!=null&&Math.abs(ad.score-bd.score)>=0.02){
+    adopted=ad.score<bd.score?av:bv;
+    how='スコア採用('+(adopted===av?'A':'B')+')';
+   }
+   a.soldiers[i]=adopted;
+   if(a.cardStrings&&a.cardStrings[i])a.cardStrings[i][14]=String(adopted);
+   diffs.push('兵数カード'+(i+1)+' A='+fmt(av,ad)+' / B='+fmt(bv,bd)
+    +' -> '+adopted+' '+how);
+  }else if(!av&&bv){
+   a.soldiers[i]=bv;
+   if(a.cardStrings&&a.cardStrings[i])a.cardStrings[i][14]=String(bv);
+   diffs.push('兵数カード'+(i+1)+' A=読取不可 / B='+fmt(bv,bd)+' -> B採用');
+  }else{
+   diffs.push('兵数カード'+(i+1)+' A='+fmt(av,ad)+' / B='+fmt(bv,bd)
+    +' -> '+(av?'A採用':'両未読'));
+  }
+ }
+ fill('card_costs','コストカード',0);
+ fill('troopCards','兵種カード',12);
+ if(a.unit_attack&&b.unit_attack&&a.unit_attack!==b.unit_attack)
+  diffs.push('総攻撃力 A='+a.unit_attack+' / B='+b.unit_attack+' -> A採用(差分)');
+ else if(!a.unit_attack&&b.unit_attack){
+  a.unit_attack=b.unit_attack;
+  diffs.push('総攻撃力 A=読取不可 / B='+b.unit_attack+' -> B採用');
+ }
+ for(let i=0;i<4;i++){
+  const ga=(a.grades&&a.grades[i]||[]).join('/'),gb=(b.grades&&b.grades[i]||[]).join('/');
+  if(ga&&gb&&ga!==gb)diffs.push('統率カード'+(i+1)+' A='+ga+' / B='+gb+' -> A採用(差分)');
+ }
+ return diffs;
 }
 const OCR_TROOP_ALIASES={'弓騎馬':'弓騎馬','大筒兵':'大筒兵','海弁衆':'海賊衆','和始火矢':'焙烙火矢'}; // OCR読み登録 (fina, 2026-12-29)
 const TROOP_NAMES=['足軽','長槍足軽','武士','国人衆','弓足軽','長弓兵','弓騎馬','海賊衆','騎馬兵','精鋭騎馬','赤備え','母衣衆','破城鎚','攻城櫓','穴太衆','大筒兵','鉄砲足軽','騎馬鉄砲','焙烙火矢','雑賀衆'];
@@ -885,7 +1143,7 @@ const SEARCH_COORDS={
  phone:{...SEARCH_COMMON,
   grade:{positions:[[250,272],[317,272],[250,310],[317,310]],offset:2,th:{greenXXX:6,greenXX:4,greenX:2,redSSS:180,yellowSS:480,yellowS:80}}, // phone JPEG: saturated counts shrink (XXX green 6-13, SS yellow 514/597 vs S 368/402 measured 2026-12-30)
   troop:{charX:[110,215],charY:[445,495],nominal:[125,455],searchX:[90,250],searchY:[440,500]},
-  soldier:{...SEARCH_COMMON.soldierBase,dyMin:460,dyMax:495,canon:481,stMin:200,stMax:250,pMax:295,canonStart:225,nxtRatio:1.1,cellOff:2,inkTh:110,twoPass:'orig',relH:13,relGap:16,relH2:14,relGap2:17},
+  soldier:{...SEARCH_COMMON.soldierBase,dyMin:460,dyMax:495,canon:481,stMin:200,stMax:262,pMax:308,canonStart:225,nxtRatio:1.1,cellOff:2,inkTh:110,twoPass:'orig',relH:13,relGap:16,relH2:14,relGap2:17},
   cost:{...SEARCH_COMMON.costBase,ox:[-16,-10,-5,0,5,10,16],oy:[-9,-6,-3,0,3,6,9],maskLeft:10,maskRight:42,slot:{x:33,y:108,w:15,h:21,halfX:53,halfW:13,halfH:19,shift:3}}, // phone cost slot (fina 2026-12-30)
   gauge:[148,205,498,528],hpShift:{dx:[-4,0,4],dy:[-4,0,4]},gaugeShift:{dx:[0],dy:[0]},
   attack:{x:[450,530],y:[155,200],gx0:430,gy0:60,gw:280,gh:180,scoreMax:0.22,step:2,ths:[80,100,120,140,160,180]}
@@ -1162,7 +1420,7 @@ function attackRowReader(img,ac,digitTemps){
   const i=((gy0+y)*img.w+(gx0+x))*4;
   gray[y*gw+x]=0.299*img.data[i]+0.587*img.data[i+1]+0.114*img.data[i+2];
  }
- return function readRow(posx,posy,th,shiftTol,width=145,keepSep=false){
+ return function readRow(posx,posy,th,shiftTol,width=145,keepSep=false,maxDigits=4){
   const mask=new Uint8Array(25*width);
   for(let yy=0;yy<25;yy++)for(let xx=0;xx<width;xx++){
    mask[yy*width+xx]=gray[(posy-12+yy-gy0)*gw+(posx+xx-gx0)]>th?1:0;
@@ -1211,7 +1469,7 @@ function attackRowReader(img,ac,digitTemps){
    }
   }
   const digitCount=digitRuns.filter(r=>r).length;
-  if(keepSep?(digitCount<2||digitCount>4):digitCount!==7)return null;
+  if(keepSep?(digitCount<2||digitCount>maxDigits):digitCount!==7)return null;
   let digits='',total=0;
   for(const run of digitRuns){
    if(!run){digits+='.';continue}
@@ -1550,18 +1808,22 @@ function readFront(bmp,opts){
   // further left and its underline is longer. The finder below is
   // shared by pattern and shrink, accepts st>=0 / length<=78, and
   // scores runs by closeness to the canonical underline row.
-  const CELL_W=10,CELL_H=14,SHRINK_W=6,SHRINK_H=8;
-  const shrinkGrid=(grid)=>{ // Uint8Array(140) -> Float32Array(48)
+  // Digit cell 12x16 -> shrink 6x8 is an exact 2x2 block average
+  // (fina 2026-12-31): VM Imagawa phone front became exact
+  // 8800/9100/8100/7270 (was 8000), mixed phone stayed exact.
+  // 8x12 shrink regressed mixed (10300->10400, 13210->14210).
+  const CELL_W=12,CELL_H=16,SHRINK_W=6,SHRINK_H=8;
+  const shrinkGrid=(grid,gw=CELL_W,gh=CELL_H)=>{
    const out=new Float32Array(SHRINK_W*SHRINK_H);
    for(let yy=0;yy<SHRINK_H;yy++)for(let xx=0;xx<SHRINK_W;xx++){
-    const x0=xx*CELL_W/SHRINK_W,x1=(xx+1)*CELL_W/SHRINK_W;
-    const y0=yy*CELL_H/SHRINK_H,y1=(yy+1)*CELL_H/SHRINK_H;
+    const x0=xx*gw/SHRINK_W,x1=(xx+1)*gw/SHRINK_W;
+    const y0=yy*gh/SHRINK_H,y1=(yy+1)*gh/SHRINK_H;
     let s=0,a=0;
-    for(let y=Math.floor(y0);y<Math.min(CELL_H,Math.floor(y1)+1);y++){
+    for(let y=Math.floor(y0);y<Math.min(gh,Math.floor(y1)+1);y++){
      const oy=Math.min(y1,y+1)-Math.max(y0,y);if(oy<=0)continue;
-     for(let x=Math.floor(x0);x<Math.min(CELL_W,Math.floor(x1)+1);x++){
+     for(let x=Math.floor(x0);x<Math.min(gw,Math.floor(x1)+1);x++){
       const ox=Math.min(x1,x+1)-Math.max(x0,x);if(ox<=0)continue;
-      s+=grid[y*CELL_W+x]*ox*oy;a+=ox*oy;
+      s+=grid[y*gw+x]*ox*oy;a+=ox*oy;
      }
     }
     out[yy*SHRINK_W+xx]=a?s/a:0;
@@ -1570,7 +1832,7 @@ function readFront(bmp,opts){
   };
   const binaryTemps=soldierDigitTemps.concat(patternDigitTemps);
   const shrinkTemps=window.__shrinkDigitTemps||
-   (window.__shrinkDigitTemps=binaryTemps.map(({d,q})=>({d,q:shrinkGrid(q)})));
+   (window.__shrinkDigitTemps=binaryTemps.map(({d,q})=>({d,q:shrinkGrid(q,10,14)})));
   // Troop-crop soldier match (fina 2026-12-30): the soldier number
   // sits best inside the troop crop, so match troop and soldiers
   // from the SAME image; the soldier-only crop may be inappropriate.
@@ -1629,45 +1891,81 @@ function readFront(bmp,opts){
    const ink=(x,y,th)=>{const ii=((by0+y)*cimg.w+(bx0+x))*4;
     return x>=0&&x<src.width&&y>=0&&by0+y<cimg.h&&ii>=0&&ii+2<cimg.data.length&&
      0.299*cimg.data[ii]+0.587*cimg.data[ii+1]+0.114*cimg.data[ii+2]>th};
-   const temps=shrunk?shrinkTemps:binaryTemps;
-   const cellLen=shrunk?SHRINK_W*SHRINK_H:CELL_W*CELL_H;
+   const temps=shrinkTemps;
+   const cellLen=SHRINK_W*SHRINK_H;
    let chosen=null;
    for(let count=3;count<=5;count++){
-    const pitch=len/count;
+    // Digit pitch is ~10 canonical px; the underline length alone
+    // fixes the digit count. Wider pitch ranges let a 3-digit
+    // reading of a 4-digit number win on score (8800 -> 800).
+    if(len/count<8.8||len/count>11.8)continue;
+    for(const[pitch,startX]of[[len/count,ux0],[10,ux1+1-10*count],[10.5,ux1+1-10.5*count]]){
     if(pitch<8||pitch>14)continue;
     const coff=src.cellOff??1;for(let xoff=-coff;xoff<=coff;xoff++)for(let yoff=-coff;yoff<=coff;yoff++){
-     let sdigits='',scoreSum=0;
+     let sdigits='',scoreSum=0;const dscores=[];
      for(let c=0;c<count;c++){
-      const cell=new Uint8Array(CELL_W*CELL_H); // same type as references
+      const cell=new Float32Array(CELL_W*CELL_H);
       for(let yy=0;yy<CELL_H;yy++)for(let xx=0;xx<CELL_W;xx++){
-       const gx=Math.floor(ux0+xoff+(c+(xx+0.5)/CELL_W)*pitch);
+       const gx=Math.floor(startX+xoff+(c+(xx+0.5)/CELL_W)*pitch);
        const gy=uy-14+yoff+Math.floor((yy+0.5)*13/CELL_H);
-       cell[yy*CELL_W+xx]=ink(gx,gy,src.inkTh??140)?1:0;
+       // Grayscale cell (fina 2026-12-30, phone 8100->3100): a hard
+       // threshold drops the faint left stroke of 8 after downscale
+       // + JPEG, turning it into 3. Keep the gray level so the
+       // shrink comparison still sees the stroke.
+       const ii=((by0+gy)*cimg.w+(bx0+gx))*4;
+       const g=(gx>=0&&gx<src.width&&gy>=0&&by0+gy<cimg.h&&ii>=0&&ii+2<cimg.data.length)
+        ?0.299*cimg.data[ii]+0.587*cimg.data[ii+1]+0.114*cimg.data[ii+2]:0;
+       const gv=Math.max(0,Math.min(1,(g-50)/130));
+       cell[yy*CELL_W+xx]=src.binaryCell?(gv>0.5?1:0):gv;
       }
       let inkMin=99,inkMax=-1;
       for(let xx=0;xx<CELL_W;xx++)for(let yy=0;yy<CELL_H;yy++)
-       if(cell[yy*CELL_W+xx]){inkMin=Math.min(inkMin,xx);inkMax=Math.max(inkMax,xx)}
-      if(inkMax>=0&&inkMax-inkMin+1<=4){sdigits+='1';scoreSum+=0.1;continue}
-      const q=shrunk?shrinkGrid(cell):cell; // same conversion as references
+       if(cell[yy*CELL_W+xx]>0.5){inkMin=Math.min(inkMin,xx);inkMax=Math.max(inkMax,xx)}
+      const q=shrinkGrid(cell);
+      if(inkMax>=0&&inkMax-inkMin+1<=5){
+       if(src.phoneGrayScore){
+        // Narrow ink is not proof of 1 (fina phone 2026-12-31:
+        // Dosan 8100 read 1100, Archer B-branch 9100 read 1100 --
+        // the thinned left stroke of 8/9 drops below 0.5 and the
+        // remaining ink is <=4 wide). Adopt 1 only when the 1
+        // templates actually score near the best digit; otherwise
+        // the best template digit stands. PC path unchanged.
+        let bs=1,bd=null,s1=1;for(const{d,q:tq}of temps){
+         let sum=0;for(let k=0;k<cellLen;k++)sum+=Math.abs(q[k]-tq[k]);
+         const sc=sum/cellLen;
+         if(sc<bs){bs=sc;bd=d[0]} if(d[0]==='1'&&sc<s1)s1=sc;}
+        // Faint ink separates them: a thinned 8/9 still has its
+        // left stroke in gray (below the 0.5 ink threshold), a
+        // true 1 does not widen at a low threshold. Template
+        // score alone cannot (true 1 of 13210 scores worse than
+        // 4; VM regression 2026-12-31).
+        let fMin=99,fMax=-1;
+        for(let xx=0;xx<CELL_W;xx++)for(let yy=0;yy<CELL_H;yy++)
+         if(cell[yy*CELL_W+xx]>0.18){fMin=Math.min(fMin,xx);fMax=Math.max(fMax,xx)}
+        const dig=(fMax>=0&&fMax-fMin+1>6)?bd:'1',ds=dig==='1'?s1:bs;
+        sdigits+=dig;scoreSum+=ds;dscores.push(ds);}
+       else{sdigits+='1';scoreSum+=0.1;dscores.push(0.1);}
+       continue}
       let bestScore=1,bestDigit=null;
       for(const{d,q:tq}of temps){
        let sum=0;for(let k=0;k<cellLen;k++)sum+=Math.abs(q[k]-tq[k]);
        const sc=sum/cellLen;
        if(sc<bestScore){bestScore=sc;bestDigit=d[0]}
       }
-      sdigits+=bestDigit;scoreSum+=bestScore;
+      sdigits+=bestDigit;scoreSum+=bestScore;dscores.push(bestScore);
      }
      const score=scoreSum/count;
      const penalised=score+Math.abs(pitch-10.5)*0.01;
      if(!chosen||penalised<chosen.penalised)
-      chosen={digits:sdigits,score,penalised};
+      chosen={digits:sdigits,score,penalised,digitScores:dscores};
+    }
     }
    }
    if(!chosen)return{digits:'',valid:false,ended:false,score:1,underline:best};
    const val=parseInt(chosen.digits);
    const valid=chosen.digits.length>=3&&chosen.digits.length<=5&&
     val>0&&val<=20000&&chosen.score<0.3;
-   return{digits:chosen.digits,valid,ended:true,score:chosen.score,underline:best};
+   return{digits:chosen.digits,valid,ended:true,score:chosen.score,digitScores:chosen.digitScores,underline:best};
   };
   // const readSoldierPattern=(ci)=>matchSoldierCells(ci,false);
   // const readSoldierShrink=(ci)=>matchSoldierCells(ci,true);
@@ -1689,7 +1987,7 @@ function readFront(bmp,opts){
   const orderedBars=(()=>{if(bars.length<4)return null;
    const srt=[...bars].sort((a,b)=>a.y-b.y);
    return[srt[0],...srt.slice(1).sort((a,b)=>a.x-b.x)];})();
-  const matchSoldierOriginal=(ci,src,hgt,gap)=>{
+  const matchSoldierOriginal=(ci,src,hgt,gap,gray=true)=>{
    if(!orderedBars||!origImg||!origImg.data)return null;
    const bar=orderedBars[ci],k=bar.w/198;
    const grayAt=(x,y)=>{x=Math.round(x);y=Math.round(y);
@@ -1705,6 +2003,8 @@ function readFront(bmp,opts){
      const on=grayAt(x,y)>95;
      if(on&&st<0)st=x;
      if(!on&&st>=0){
+      let gap=0;while(gap<4&&grayAt(x+gap*0.5,y)<=95)gap++;
+      if(gap<4){x+=gap*0.5-0.5;continue}
       const p=x-0.5,lenC=(p-st)/k;
       const stC=150+(st-bar.x)/k,pC=150+(p-bar.x)/k;
       if(lenC>=26&&lenC<=78&&stC>=src.stMin&&stC<=src.stMax&&pC<=src.pMax){
@@ -1725,37 +2025,49 @@ function readFront(bmp,opts){
    let chosen=null;
    for(let count=3;count<=5;count++){
     const pitch=len/count,pitchC=pitch/k;
-    if(pitchC<8||pitchC>14)continue;
+    if(pitchC<8.8||pitchC>11.8)continue; // same digit-count guard as canonical (v222)
     const coff=src.cellOff??1;
     for(let xoff=-coff;xoff<=coff;xoff++)for(let yoff=-coff;yoff<=coff;yoff++){
-     let sdigits='',scoreSum=0;
+     let sdigits='',scoreSum=0;const dscores=[];
      for(let c=0;c<count;c++){
-      const cell=new Uint8Array(CELL_W*CELL_H);
+      // Grayscale cell (v222): binary threshold here dropped the
+      // faint left stroke of 8 after phone downscale+JPEG (8100->
+      // 3100 recurrence); v221 grayscale reached only the canonical
+      // pass. Same (g-50)/130 type as canonical and references.
+      const cell=new Float32Array(CELL_W*CELL_H);
       for(let yy=0;yy<CELL_H;yy++)for(let xx=0;xx<CELL_W;xx++){
        const gx=ux0+(xoff*k)+(c+(xx+0.5)/CELL_W)*pitch;
        const gy=uy-gap*k+(yoff*k)+((yy+0.5)*hgt/CELL_H)*k;
        const g=(grayAt(gx,gy)+grayAt(gx+pitch/CELL_W/2,gy)+grayAt(gx,gy+hgt*k/CELL_H/2))/3;
-       cell[yy*CELL_W+xx]=g>(src.inkTh??110)?1:0;
+       cell[yy*CELL_W+xx]=gray?Math.max(0,Math.min(1,(g-50)/130)):(g>(src.inkTh??110)?1:0);
       }
       let inkMin=99,inkMax=-1;
       for(let xx=0;xx<CELL_W;xx++)for(let yy=0;yy<CELL_H;yy++)
-       if(cell[yy*CELL_W+xx]){inkMin=Math.min(inkMin,xx);inkMax=Math.max(inkMax,xx)}
-      if(inkMax>=0&&inkMax-inkMin+1<=4){sdigits+='1';scoreSum+=0.1;continue}
+       if(cell[yy*CELL_W+xx]>0.5){inkMin=Math.min(inkMin,xx);inkMax=Math.max(inkMax,xx)}
       const q=shrinkGrid(cell);
-      let bs=1,bd=null;
+      let bs=1,bd=null,s1=1;
       for(const{d,q:tq}of temps){let sum=0;for(let kk=0;kk<cellLen;kk++)sum+=Math.abs(q[kk]-tq[kk]);
-       const sc=sum/cellLen;if(sc<bs){bs=sc;bd=d[0]}}
-      sdigits+=bd;scoreSum+=bs;
+       const sc=sum/cellLen;if(sc<bs){bs=sc;bd=d[0]} if(d[0]==='1'&&sc<s1)s1=sc;}
+      if(inkMax>=0&&inkMax-inkMin+1<=5){
+       // Same narrow-ink rule as canonical phone pass (v226):
+       // faint-ink width, not template score (8100->1100 vs
+       // true 1 of 13210, fina phone / VM 2026-12-31).
+       let fMin=99,fMax=-1;
+       for(let xx=0;xx<CELL_W;xx++)for(let yy=0;yy<CELL_H;yy++)
+        if(cell[yy*CELL_W+xx]>0.18){fMin=Math.min(fMin,xx);fMax=Math.max(fMax,xx)}
+       const dig=(fMax>=0&&fMax-fMin+1>6)?bd:'1',ds=dig==='1'?s1:bs;
+       sdigits+=dig;scoreSum+=ds;dscores.push(ds);continue}
+      sdigits+=bd;scoreSum+=bs;dscores.push(bs);
      }
      const score=scoreSum/count;
      const penalised=score+Math.abs(pitchC-10.5)*0.01;
-     if(!chosen||penalised<chosen.penalised)chosen={digits:sdigits,score,penalised};
+     if(!chosen||penalised<chosen.penalised)chosen={digits:sdigits,score,penalised,digitScores:dscores};
     }
    }
    if(!chosen)return null;
    const val=parseInt(chosen.digits);
    const valid=chosen.digits.length>=3&&chosen.digits.length<=5&&val>0&&val<=20000&&chosen.score<0.3;
-   return{digits:chosen.digits,valid,ended:true,score:chosen.score,
+   return{digits:chosen.digits,valid,ended:true,score:chosen.score,digitScores:chosen.digitScores,
     underline:[Math.round(dyC),Math.round(stC),Math.round(pC)],source:'phone-relative'};
   };
   const soldierLearnRef=()=>{
@@ -1773,6 +2085,7 @@ function readFront(bmp,opts){
    const entry={card:ci,device:window.__device,
     underline:cand.underline||null,digits:cand.digits||null,
     score:cand.score!=null?+cand.score.toFixed(3):null,diff:cand.diff||null,
+    digitScores:cand.digitScores||null,
     ref:learnRef};
    if(!window.__soldierLearnData)window.__soldierLearnData=[null,null,null,null];
    window.__soldierLearnData[ci]=entry;cand.learn=entry;
@@ -1808,22 +2121,57 @@ function readFront(bmp,opts){
    const learnRef=soldierLearnRef();
    if(learnRef)src={...src,canon:learnRef.canon,canonStart:learnRef.canonStart};
    const storeLearn=(cand)=>storeSoldierLearn(ci,cand,learnRef);
-   const passA=matchSoldierOriginal(ci,src,src.relH,src.relGap);
-   const passB=matchSoldierOriginal(ci,src,src.relH2,src.relGap2);
-   const passes=[passA,passB].filter(p=>p&&p.valid);
+   const passA=matchSoldierOriginal(ci,src,src.relH,src.relGap,false);
+   const passB=matchSoldierOriginal(ci,src,src.relH2,src.relGap2,true);
+   // Canonical-card candidate (fina 2026-12-30): on a 1170px phone
+   // image the relative underline search found nothing on 3 cards
+   // and a 5-digit misread on the 4th, while the canonical card
+   // (same 370x561 type the phone card is cut to) read all four.
+   // It joins as one vote, never as sole adoption; the difference
+   // is recorded in diff like the other passes.
+   const canon=matchSoldierCells(ci,true,{...SEARCH_COORDS.pc.soldier,dyMin:460,dyMax:495,phoneGrayScore:true});
+   const canonBin=matchSoldierCells(ci,true,{...SEARCH_COORDS.pc.soldier,dyMin:460,dyMax:495,phoneGrayScore:true,binaryCell:true});
+   if(canon&&canon.valid)canon.source='phone-canon';
+   if(canonBin&&canonBin.valid)canonBin.source='phone-canon-bin';
+   const passes=[passA,passB,canon,canonBin].filter(p=>p&&p.valid);
    if(!passes.length)return storeLearn({digits:'',valid:false,ended:false,score:1,
     underline:(passA&&passA.underline)||(passB&&passB.underline)||null,
     source:'phone-relative',
     diff:[passA&&passA.digits,passB&&passB.digits].filter(Boolean).join('/')||null});
-   const base=passes[0];
-   const votes=passes.map(p=>p.digits).filter(v=>v.length===base.digits.length);
-   let digits='';
-   for(let i=0;i<base.digits.length;i++){
-    const tally={};for(const v of votes)tally[v[i]]=(tally[v[i]]||0)+1;
-    digits+=Object.entries(tally).sort((a,b)=>b[1]-a[1])[0][0];
+   // Vote by method family, not pass count (v222): passA/passB are
+   // one relative method at two heights; their correlated 3100
+   // outvoted canonical 8100 two-to-one per digit on fina's phone
+   // (same-length group, so the v221 length-group fix did not
+   // apply). Relative family = its better-scoring pass, canonical
+   // = second family. Length group by family mean score; a digit
+   // disagreement is decided by the lower family score, never by
+   // counting correlated passes. Difference stays in diff.
+   const rel=[passA,passB].filter(p=>p&&p.valid).sort((a,b)=>a.score-b.score)[0]||null;
+   const canonBest=[canon,canonBin].filter(p=>p&&p.valid).sort((a,b)=>a.score-b.score)[0]||null;
+   const families=[rel,canonBest].filter(Boolean);
+   const byLen={};for(const p of families){const g=byLen[p.digits.length]||(byLen[p.digits.length]={n:0,score:0});g.n++;g.score+=p.score}
+   const winLen=+Object.entries(byLen).sort((a,b)=>(a[1].score/a[1].n)-(b[1].score/b[1].n))[0][0];
+   const fam=families.filter(p=>p.digits.length===winLen).sort((a,b)=>a.score-b.score);
+   const base=fam[0];
+   // Digit-level evidence: relative passes pooled into one family
+   // (best digit score per digit value), canonical as the other.
+   const relPasses=[passA,passB].filter(p=>p&&p.valid&&p.digits.length===winLen);
+   const canonPass=[canon,canonBin].filter(p=>p&&p.valid&&p.digits.length===winLen);
+   let digits='';const digitScores=[];
+   for(let i=0;i<winLen;i++){
+    const ev={};
+    for(const group of [relPasses,canonPass]){
+     const per={};
+     for(const p of group){const d=p.digits[i],sc=(p.digitScores&&p.digitScores[i]!=null)?p.digitScores[i]:p.score;
+      if(per[d]==null||sc<per[d])per[d]=sc;}
+     for(const[d,sc]of Object.entries(per))if(ev[d]==null||sc<ev[d])ev[d]=sc;
+    }
+    const win=Object.entries(ev).sort((a,b)=>a[1]-b[1])[0];
+    digits+=win[0];digitScores.push(+win[1].toFixed(3));
    }
+   base.digitScores=digitScores;
    base.digits=digits;
-   base.diff=votes.filter(v=>v!==digits).join('/')||null;
+   base.diff=passes.filter(p=>p.digits!==digits).map(p=>p.digits+':'+p.score.toFixed(3)).join('/')||null;
    base.source='phone-relative';
    return storeLearn(base);
   };
@@ -1841,7 +2189,97 @@ function readFront(bmp,opts){
  const ac=searchCoords().attack;
  const attackSearch=searchUnitAttack(img,ac,digitTemps);
  const readRow=attackSearch.readRow;
- const bestAttack=attackSearch.best;
+ let bestAttack=attackSearch.best;
+ // Relative panel reading (fina 2026-12-31): anchor on the
+ // 総攻撃力 row of the label block and read the value to its
+ // right in ORIGINAL pixels, no whole-image block scaling.
+ // Cropped phone images change k, the canonical resample then
+ // carries fractional-weight overflow and the panel score
+ // breaks (0.222/0.297/0.252 on fina's three crops), while the
+ // row-relative position does not move. Digit cells 12x16 ->
+ // 6x8 exact 2x2 average, same form as soldiers (v232).
+ const readPanelRowRelative=(rowIdx)=>{
+  const label=window.__labelBlock;if(!label)return null;
+  const pitch=label.pitch||34.6*label.k;
+  const y0=Math.round(label.y+rowIdx*pitch),y1=Math.round(y0+pitch);
+  // Measured ratios (fina panel crop 2026-12-31, 180x336):
+  // label 87px / value 88px / panel 175px, so value starts at
+  // label.x+W and panel ends at label.x+2.01W; attack digits
+  // span 0.16..0.92 of the value width. Start 0.10W inside the
+  // value area so the label edge cannot join the first digit
+  // (1->4 on fina's crops), end at the panel right edge.
+  const x0=Math.round(label.x+label.w+0.10*label.w),
+   x1=Math.min(origImg.w,Math.round(label.x+2.01*label.w));
+  const grayAt=(x,y)=>{if(x<0||y<0||x>=origImg.w||y>=origImg.h)return 0;
+   const i=(y*origImg.w+x)*4;return 0.299*origImg.data[i]+0.587*origImg.data[i+1]+0.114*origImg.data[i+2]};
+  const ink=(x,y)=>grayAt(x,y)>130;
+  const shrink=(grid,gw,gh)=>{const out=new Float32Array(48);
+   for(let yy=0;yy<8;yy++)for(let xx=0;xx<6;xx++){let sm=0,ar=0;
+    const xa=xx*gw/6,xb=(xx+1)*gw/6,ya=yy*gh/8,yb=(yy+1)*gh/8;
+    for(let y=Math.floor(ya);y<Math.min(gh,Math.floor(yb)+1);y++){
+     const oy=Math.min(yb,y+1)-Math.max(ya,y);if(oy<=0)continue;
+     for(let x=Math.floor(xa);x<Math.min(gw,Math.floor(xb)+1);x++){
+      const ox=Math.min(xb,x+1)-Math.max(xa,x);if(ox<=0)continue;
+      sm+=grid[y*gw+x]*ox*oy;ar+=ox*oy;}}
+    out[yy*6+xx]=ar?sm/ar:0;}return out;};
+  const temps=digitTemps.map(({d,q})=>({d,q:shrink(q,10,14)}));
+  // Fixed-pitch cells from the right edge (measured ratios):
+  // digits are right-aligned, right edge at 0.92 of value
+  // width, symbol pitch 0.084W. Stroke runs are not digits at
+  // this scale (digit height ~11px, strokes 2-3px), so segment
+  // by pitch, not by ink runs. Try digit counts 5..8 and keep
+  // the best score; commas sit every 3 digits from the right.
+  const rightX=label.x+label.w+0.92*label.w;
+  const symPitch=0.084*label.w;
+  const readCell=(cx0,cx1)=>{
+   let ymin=1e9,ymax=-1;
+   for(let y=y0;y<y1;y++)for(let x=Math.floor(cx0);x<cx1;x++)
+    if(ink(x,y)){if(y<ymin)ymin=y;if(y>ymax)ymax=y}
+   if(ymax<0)return{d:'',score:1};
+   const hh=ymax-ymin+1,ww=cx1-cx0;
+   const cell=new Float32Array(12*16);
+   for(let yy=0;yy<16;yy++)for(let xx=0;xx<12;xx++){
+    const gx=cx0+(xx+0.5)*ww/12,gy=ymin+(yy+0.5)*hh/16;
+    const g=grayAt(Math.floor(gx),Math.floor(gy));
+    cell[yy*12+xx]=Math.max(0,Math.min(1,(g-50)/130));}
+   const q=shrink(cell,12,16);
+   let bs=1,bd=null;
+   for(const{d,q:tq}of temps){let sm=0;for(let kk=0;kk<48;kk++)sm+=Math.abs(q[kk]-tq[kk]);
+    const sc=sm/48;if(sc<bs){bs=sc;bd=d[0]}}
+   return{d:bd,score:bs};};
+  let bestRel=null;
+  for(const pitchScale of[0.92,0.96,1,1.04,1.08])
+  for(const rightOff of[-4,-2,0,2,4]){
+  const symPitch2=symPitch*pitchScale,rightX2=rightX+rightOff*label.k;
+  for(let nd=5;nd<=8;nd++){
+   const symbols=nd+Math.floor((nd-1)/3);
+   let digits='',scoreSum=0,ok=true;
+   for(let i=0;i<symbols;i++){
+    const fromRight=symbols-1-i;
+    const cx1=rightX2-fromRight*symPitch2,cx0=cx1-symPitch2;
+    const isComma=(fromRight%4===3);
+    if(isComma)continue;
+    const r=readCell(cx0,cx1);
+    if(!r.d){ok=false;break}
+    digits+=r.d;scoreSum+=r.score;
+   }
+   if(!ok||digits.length!==nd)continue;
+   const score=scoreSum/nd;
+   if(!bestRel||score<bestRel.score)bestRel={digits,score,relative:true};
+  }}
+  const digits=bestRel?bestRel.digits:'';
+  const scoreSum=bestRel?bestRel.score*digits.length:0;
+  if(digits.length<3)return null;
+  return{digits,score:scoreSum/digits.length,relative:true};
+ };
+ {
+  const rel=readPanelRowRelative(4); // 総攻撃力 row
+  if(rel)window.__panelRelativeDebug=rel.digits+'/'+rel.score.toFixed(3)
+   +' canon='+(bestAttack?bestAttack.digits+'/'+bestAttack.score.toFixed(3):'none');
+  if(rel&&rel.digits.length>=5&&rel.score<0.20
+   &&(!bestAttack||bestAttack.score>ac.scoreMax))
+   bestAttack={...rel,posx:490,posy:175,th:130};
+ }
  const range=(a,b,st)=>{const out=[];for(let v=a;v<=b;v+=st)out.push(v);return out};
  if(bestAttack)document.getElementById('attackPos').textContent+=` / 総攻撃力(表) ${bestAttack.digits}`;
  if(!bestAttack||bestAttack.score>searchCoords().attack.scoreMax)throw new Error(`表面画像から総攻撃力を読めませんでした（${bmp.width}x${bmp.height}, ${bestAttack?bestAttack.digits+'/'+bestAttack.score.toFixed(3):'none'}）`);
@@ -1858,6 +2296,22 @@ function readFront(bmp,opts){
     }
    }
  const unitCost=(bestCost&&bestCost.score<=0.20)?bestCost.value:null;
+ // 部隊兵数 is one panel row above 総攻撃力 (fina phone front
+ // 2026-12-31: 33,270). It is the deterministic collation for
+ // per-card soldiers: their sum must equal it.
+ let bestUnitSoldiers=null;
+ for(const posx of range(bestAttack.posx-8,bestAttack.posx+8,2))
+  for(const posy of range(bestAttack.posy-44,bestAttack.posy-24,2))
+   for(const th of[120,140,160,180]){
+    const r=readRow(posx,posy,th,true,60,true,7);
+    if(r&&/^\d{2}\.\d{3}$|^\d{4,6}$/.test(r.digits)){
+     const v=parseInt(r.digits.replace('.',''));
+     if(v>=4000&&v<=80000&&(!bestUnitSoldiers||r.score<bestUnitSoldiers.score))
+      bestUnitSoldiers={...r,value:v,posx,posy,th};
+    }
+   }
+ const unitSoldiers=(bestUnitSoldiers&&bestUnitSoldiers.score<=0.20)
+  ?bestUnitSoldiers.value:null;
  // card costs from Cost badges (fina 2026-12-29): card-relative x+25..68 y+106..126, orange digits
  const costDigitTemps={'0w':"11111100001101111000110111100010001111001000111100100011110010001111001000111100100011110010001111001000111100110111100011011110011111110001",'5w':"11111111001000000000100000000010000000001000000000111111000011111110001100111100000011110000001111001000111100100011110010011110001111110000",'0':"00111111000111001110011100111011100001111110000111111000011111100001111110000111111000011111100001111110000111011100111001110011100011111100",'7':"00111111111111111111111111111101111111110000001110000001111000000111000000111100000011100000011110000001110000000111000000011100000011110000",'6':"00011111000011111110001111111101110000100111001100011111110011111111101111111111011100011101110001110111000111011110111100111111100001111100",'5':"00111111100111111111011111111001111000000111100000011111110001111111100111111111000000111100000001110100000111111000111101111111100011111100",'4':"00000011110000011111000001111100000111110000111111000111111100011111110011101111011110111111111111111111111111011111111100000111110000001110"};
 
@@ -2055,6 +2509,7 @@ function readFront(bmp,opts){
  // processed whole (troop/grade/soldier/cost/HP/gauge), its learning
  // data is placed, then card 2 references it, and so on. Each field
  // failure stays inside that card/field.
+ const soldierDetail=[null,null,null,null];
  try{
   for(let ci=0;ci<4;ci++){
    try{troopReads[ci]=readTroop(cardImages[ci]);
@@ -2072,7 +2527,7 @@ function readFront(bmp,opts){
     const ge=document.getElementById('gradeRead');
     if(ge)ge.textContent='統率読取: '+window.__grades.map(x=>x.join('/')).join(' ');
    }catch(e){window.__grades.push([null,null,null,null])}
-   try{if(window.__processSoldierCard)window.__processSoldierCard(ci)}catch(e){}
+   try{if(window.__processSoldierCard){const sc=window.__processSoldierCard(ci);soldierDetail[ci]=sc?{digits:sc.digits||null,score:sc.score!=null?+sc.score.toFixed(3):null,digitScores:sc.digitScores||null,diff:sc.diff||null,source:sc.source||null,underline:(sc.learn&&sc.learn.underline)||sc.underline||null}:null}}catch(e){}
    const c=window.__device==='phone'?readCostPhone(ci):readCostCard(ci); // phone cost diff (fina 2026-12-30), PC unchanged
    (window.__costDetail=window.__costDetail||[]).push({digits:c.digits,score:c.score,matchRate:c.matchRate,ox:c.ox,oy:c.oy});
    cardStrings[ci][0]=c.valid?String(c.value):null;
@@ -2087,14 +2542,178 @@ function readFront(bmp,opts){
  }catch(e){}
  // Troop already read from each card image above; adopted value
  // is slot[12] of the 20-slot container.
+ // Layout-ratio soldier pass (fina 2026-12-31): one pass over
+ // the original image, coordinates from layout ratios, no card
+ // crop/mask overwrite. Card origin from its gauge bar
+ // (bar.x-150k, bar.y-518k); soldier digits right edge at
+ // cardX+290k, underline y cardY+481k, pitch 10.5k, height 13k.
+ // Detail only until collated against the current reading.
+ window.__layoutSoldiers=null;
+ if(bars.length>=4){
+  const srt=[...bars].sort((a,b)=>a.y-b.y);
+  const ordered=[srt[0],...srt.slice(1).sort((a,b)=>a.x-b.x)];
+  const k=median(bars.map(b=>b.w))/198;
+  const shrinkL=(grid,gw,gh)=>{const out=new Float32Array(48);
+   for(let yy=0;yy<8;yy++)for(let xx=0;xx<6;xx++){let sm=0,ar=0;
+    const xa=xx*gw/6,xb=(xx+1)*gw/6,ya=yy*gh/8,yb=(yy+1)*gh/8;
+    for(let y=Math.floor(ya);y<Math.min(gh,Math.floor(yb)+1);y++){
+     const oy=Math.min(yb,y+1)-Math.max(ya,y);if(oy<=0)continue;
+     for(let x=Math.floor(xa);x<Math.min(gw,Math.floor(xb)+1);x++){
+      const ox=Math.min(xb,x+1)-Math.max(xa,x);if(ox<=0)continue;
+      sm+=grid[y*gw+x]*ox*oy;ar+=ox*oy;}}
+    out[yy*6+xx]=ar?sm/ar:0;}return out;};
+  const tempsL=digitTemps.map(({d,q})=>({d,q:shrinkL(q,10,14)}));
+  const grayL=(x,y)=>{if(x<0||y<0||x>=origImg.w||y>=origImg.h)return 0;
+   const i=(y*origImg.w+x)*4,d=origImg.data;
+   return 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];};
+  window.__layoutSoldiers=ordered.map(bar=>{
+   const cardX=bar.x-150*k,cardY=bar.y-518*k;
+   const right=cardX+352*k,baseY=cardY+481*k,pitch=12.5*k,hh=18*k;
+   let best=null;
+   for(const nd of[4,5]){
+    let digits='',ss=0;
+    for(let i=0;i<nd;i++){
+     const cx1=right-(nd-1-i)*pitch,cx0=cx1-pitch;
+     const cell=new Float32Array(12*16);
+     for(let yy=0;yy<16;yy++)for(let xx=0;xx<12;xx++){
+      const g=grayL(Math.floor(cx0+(xx+0.5)*pitch/12),
+        Math.floor(baseY-hh+(yy+0.5)*hh/16));
+      cell[yy*12+xx]=Math.max(0,Math.min(1,(g-50)/130));}
+     const q=shrinkL(cell,12,16);
+     let bs=1,bd='?';
+     for(const{d,q:tq}of tempsL){let sm=0;
+      for(let kk=0;kk<48;kk++)sm+=Math.abs(q[kk]-tq[kk]);
+      const sc=sm/48;if(sc<bs){bs=sc;bd=d[0]}}
+     digits+=bd;ss+=bs;
+    }
+    const score=ss/nd;
+    if(!best||score<best.score)best={digits,score:+score.toFixed(3)};
+   }
+   return best;
+  });
+  window.__layoutSoldiers.forEach((ls,ci)=>{
+   if(ls&&soldierDetail[ci])soldierDetail[ci].diff=
+    ((soldierDetail[ci].diff||'')+' レイアウト兵数'+ls.digits+'/'+ls.score).trim();
+  });
+ }
+ // Same-image self-reference (v230, phone only): digit glyphs
+ // from the other three cards of THIS image, labelled by their
+ // adopted readings, are the reference at this exact scale --
+ // PC templates read Dosan's leading 8 as 1/3/9 on fina's phone
+ // while Imagawa's 8 on the same screen read correctly. A digit
+ // is replaced only when the nearest other-card glyph is a
+ // different digit and clearly closer (margin 0.03) than the
+ // nearest glyph carrying the adopted digit. Digits with no
+ // same-digit glyph on other cards are left alone.
+ if(window.__device==='phone'){
+  const cellOf=(ci,c,count)=>{
+   const u=soldierDetail[ci]&&soldierDetail[ci].underline;
+   const cimg=cardImages[ci];if(!u||!cimg)return null;
+   const[uy,ux0,ux1]=u,pitch=(ux1-ux0+1)/count;
+   const cell=new Float32Array(10*14);
+   for(let yy=0;yy<14;yy++)for(let xx=0;xx<10;xx++){
+    const gx=Math.floor(ux0+(c+(xx+0.5)/10)*pitch);
+    const gy=uy-14+Math.floor((yy+0.5)*13/14);
+    const ii=(gy*cimg.w+gx)*4;
+    const g=(gx>=0&&gx<cimg.w&&gy>=0&&gy<cimg.h&&ii>=0&&ii+2<cimg.data.length)
+     ?0.299*cimg.data[ii]+0.587*cimg.data[ii+1]+0.114*cimg.data[ii+2]:0;
+    cell[yy*10+xx]=Math.max(0,Math.min(1,(g-50)/130));
+   }
+   return cell;
+  };
+  const sols0=cardStrings.map(x=>x[14]||'');
+  const cells=sols0.map((str,ci)=>[...str].map((ch,c)=>cellOf(ci,c,str.length)));
+  for(let ci=0;ci<4;ci++){
+   const str=sols0[ci];if(!str)continue;
+   let out=str,changed=false;
+   // Leading digit only: inner digits (1 vs 7) are too close
+   // at phone scale and false-corrected in VM (9100->9700).
+   for(let c=0;c<Math.min(1,str.length);c++){
+    const q=cells[ci][c];if(!q)continue;
+    let near={d:1,dig:null},own=1;
+    for(let oj=0;oj<4;oj++){if(oj===ci)continue;
+     for(let oc=0;oc<sols0[oj].length;oc++){
+      const oq=cells[oj][oc];if(!oq)continue;
+      // Shift-tolerant distance: underline starts differ by a
+      // few px per card, so glyph cells are offset; compare at
+      // +-2 cell shifts and take the best alignment.
+      let d=1;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+       let sum=0,n=0;
+       for(let yy=0;yy<14;yy++)for(let xx=0;xx<10;xx++){
+        const ox=xx+dx,oy=yy+dy;
+        const ov=(ox>=0&&ox<10&&oy>=0&&oy<14)?oq[oy*10+ox]:0;
+        sum+=Math.abs(q[yy*10+xx]-ov);n++;
+       }
+       if(sum/n<d)d=sum/n;
+      }
+      const dig=sols0[oj][oc];
+      if(d<near.d)near={d,dig};
+      if(dig===str[c]&&d<own)own=d;
+     }
+    }
+    // Leading zero is impossible for soldiers: fina's phone
+    // false-corrected 9100->0100 via 0 glyphs (2026-12-31).
+    if(near.dig&&near.dig!=='0'&&near.dig!==str[c]&&own<1&&near.d<own-0.03){
+     out=out.slice(0,c)+near.dig+out.slice(c+1);changed=true;
+     if(soldierDetail[ci])soldierDetail[ci].diff=
+      ((soldierDetail[ci].diff||'')+' 同一画面参照'+(c+1)+'桁目'+str[c]+'->'+near.dig
+       +'('+near.d.toFixed(3)+'<'+own.toFixed(3)+')').trim();
+    }
+   }
+   if(changed)cardStrings[ci][14]=out;
+  }
+ }
+ // Soldier sum collation (v229): if per-card soldiers do not
+ // sum to 部隊兵数, a single-card residual correction is made
+ // only when exactly one card's residual has the same digit
+ // length as its adopted reading, is a multiple of 10, and is
+ // within one digit of one of that card's pass readings
+ // (fina phone: adopted 1000, passes 3100/1070, residual
+ // 33270-8800-9100-7270=8100, one digit from pass 3100; the
+ // other residuals are 5-digit). Otherwise the mismatch is
+ // left as-is and shown, never guessed.
+ let soldierCollation=null;
+ if(unitSoldiers){
+  const sols=cardStrings.map(x=>x[14]?parseInt(x[14]):0);
+  const sum=sols.reduce((a,v)=>a+v,0);
+  if(sum!==unitSoldiers&&sols.every(v=>v>0)){
+   const cands=[];
+   for(let i=0;i<4;i++){
+    const residual=unitSoldiers-(sum-sols[i]);
+    if(residual<=0||residual%10!==0)continue;
+    if(String(residual).length!==String(sols[i]).length)continue;
+    const passVals=[String(sols[i])];
+    const d=soldierDetail[i]&&soldierDetail[i].diff;
+    if(d)for(const part of d.split('/'))passVals.push(part.split(':')[0]);
+    const dist=Math.min(...passVals.filter(v=>v.length===String(residual).length)
+     .map(v=>[...v].filter((ch,k)=>ch!==String(residual)[k]).length));
+    if(dist<=1)cands.push({i,residual,dist});
+   }
+   if(cands.length===1){
+    const{i,residual}=cands[0];
+    soldierCollation='兵数カード'+(i+1)+' '+sols[i]+'->'+residual
+     +'（部隊兵数'+unitSoldiers+'との差分照合）';
+    cardStrings[i][14]=String(residual);
+    if(soldierDetail[i])soldierDetail[i].diff=
+     ((soldierDetail[i].diff||'')+' 部隊兵数照合'+residual).trim();
+   }else{
+    soldierCollation='兵数合計'+sum+' != 部隊兵数'+unitSoldiers
+     +'（単一カード残差で一意に決まらず未修正）';
+   }
+  }else if(sum===unitSoldiers){
+   soldierCollation='兵数合計'+sum+' = 部隊兵数（一致確認）';
+  }
+ }
  showCardStrings();
  const troopCards=cardStrings.map(s=>s[12]);const sameTroop=troopCards.every(n=>n&&n===troopCards[0]);
  const troop=sameTroop?troopReads[0]:{bit:null,label:null,score:troopReads[0].score};
  return{unit_attack:parseInt(bestAttack.digits),unit_attack_front:bestAttack.digits,unit_attack_score:bestAttack.score,unit_attack_debug:bestAttack.digits+'/'+bestAttack.score.toFixed(3),
         unit_cost:unitCost,unit_cost_debug:bestCost?bestCost.digits+'/'+bestCost.score.toFixed(3):'none',
+        unit_soldiers:unitSoldiers,soldier_collation:soldierCollation,
         card_costs:cardStrings.map(s=>s[0]==null?null:parseFloat(s[0])),
          grades:cardStrings.map(s=>[s[2],s[4],s[6],s[8]]),
-         soldiers:cardStrings.map(s=>s[14]?parseInt(s[14]):0),
+         soldiers:cardStrings.map(s=>s[14]?parseInt(s[14]):0),soldier_detail:soldierDetail,
          cardStrings,troopCards,troopBit:troop.bit,troopName:troop.label,troopScore:troop.score};
 }
 function calculate(results,front,forceExcellence=false){
@@ -2162,15 +2781,24 @@ function calculate(results,front,forceExcellence=false){
  const costReduction=results.reduce((a,r)=>{const e=getRef(r);return a+((e&&e.cost_reduction)||0)},0);
  const cardCosts=(front.card_costs&&front.card_costs.every(v=>v!=null))?front.card_costs:null;
  const cardCost=cardCosts?cardCosts.reduce((a,v)=>a+v,0):(unitCost==null?null:unitCost+costReduction); // コストスキルはカードコストで計算 (fina 2026-12-28)
- // 千秋万歳・飛幻忍術・絡繰傀儡は部隊内に重複しなければ持ち主カードのコストを0にする (fina 2026-12-29)
+ // 千秋万歳・飛幻忍術・絡繰傀儡・夜叉源氏轟は部隊内に重複しなければ持ち主カードのコストを0にする
+ // (千秋/飛幻/絡繰 fina 2026-12-29、夜叉源氏轟 fina 2026-12-30 総コスト7で確認: 今川7を除外)
  let costExclusion=0;const exclusionNotes=[];
- if(cardCosts){for(const skillName of['千秋万歳','飛幻忍術','絡繰傀儡']){const hits=results.map((r,i)=>[r,i]).filter(([r])=>r.status==='match'&&r.name===skillName);if(hits.length===1){const seat=Math.floor(hits[0][1]/4);costExclusion+=cardCosts[seat];exclusionNotes.push(skillName+'-'+cardCosts[seat])}}}
+ if(cardCosts){for(const skillName of['千秋万歳','飛幻忍術','絡繰傀儡','夜叉源氏轟']){const hits=results.map((r,i)=>[r,i]).filter(([r])=>r.status==='match'&&r.name===skillName);if(hits.length===1){const seat=Math.floor(hits[0][1]/4);costExclusion+=cardCosts[seat];exclusionNotes.push(skillName+'-'+cardCosts[seat])}}}
  // 信心不抜: 部隊総コストからこの武将分のコストを最大4まで除外 (模倣不可・部隊内重複不可, fina 2026-12-30)
  if(cardCosts){const hits=results.map((r,i)=>[r,i]).filter(([r])=>r.status==='match'&&r.name==='信心不抜');if(hits.length===1){const seat=Math.floor(hits[0][1]/4),excl=Math.min(cardCosts[seat],4);costExclusion+=excl;exclusionNotes.push('信心不抜-'+excl)}}
  const costMinus=results.reduce((a,r)=>{const e=getRef(r);return a+((e&&e.cost_minus)||0)},0); // 雄武英略TR2 説明のコスト-4 (fina 2026-12-29)
  const ryujoMinus=results.reduce((a,r)=>a+((r.status==='match'&&r.name==='龍驤虎躍')?1:0),0); // 龍驤虎躍LV10 部隊スキル-1、0未満にはならない (fina 2026-12-29)
  const exclusionFallback=(!cardCosts&&['千秋万歳','飛幻忍術','絡繰傀儡'].every(n=>results.filter(r=>r.status==='match'&&r.name===n).length===1))?cardCost:0;
  const effectiveCost=cardCost==null?null:Math.max(0,cardCost-Math.max(costExclusion,exclusionFallback)-costMinus-ryujoMinus+costAdj+0.5*senretsuCount);
+ // 自合流使用コスト (fina 2026-12-30): カード合計-同時攻撃/自合流の除外-無尽軽減。
+ // 無尽は1個につき部隊消費コスト-0.5 (幻王ノ采配部隊長時は極限枠への付与分も数える)。
+ // コスト依存スキルのCOSTは軽減を戻す (fina 2026-12-28) ため effectiveCost とは別型。
+ // 怪童冥滅の差と総コスト表示はこちら。智絶千算/絶無灰尽のcost_reductionは無尽分そのもの
+ // なので二重に引かない (龍驤虎躍-1はryujoMinusで引く)。
+ const mujinCount=results.reduce((a,r)=>{const e=getRef(r);return a+((e&&e.mujin)||0)},0)+(mujinOn?results.filter((r,i)=>i%4===3&&r.status==='match').length:0);
+ const mujinCostReduction=0.5*mujinCount;
+ const joinCost=cardCosts?Math.max(0,cardCost-costExclusion-costMinus-ryujoMinus-mujinCostReduction):null;
  const isCostSkill=e=>!!(e&&e.cost_base!=null);
  function effectiveAttack(e,slot,excBase,seat){
   if(!e)return 0;
@@ -2234,7 +2862,7 @@ function calculate(results,front,forceExcellence=false){
  let kaidouApplied=0,kaidouAdjusted=null;
  if(results[0]&&results[0].status==='match'&&results[0].name==='怪童冥滅'){
   const coeff=KAIDOU_COEFF[results[0].level]||0;
-  const diff=(front.kaidou_diff!=null&&front.kaidou_diff>0)?front.kaidou_diff:((cardCost!=null&&effectiveCost!=null)?cardCost-effectiveCost:null); // コスト差=カードコスト合計-実効コスト (fina 2026-12-29、この部隊は24-0=24)
+  const diff=(front.kaidou_diff!=null&&front.kaidou_diff>0)?front.kaidou_diff:((cardCost!=null&&joinCost!=null)?cardCost-joinCost:((cardCost!=null&&effectiveCost!=null)?cardCost-effectiveCost:null)); // コスト差=カードコスト合計-自合流使用コスト (fina 2026-12-30、今川部隊は25.5-7=18.5)
   const bowTroop=troopBit>=4&&troopBit<=7;
   if(diff!=null&&bowTroop&&coeff){
    const add=diff*coeff;
@@ -2328,7 +2956,7 @@ function calculate(results,front,forceExcellence=false){
  const displayUnit=Math.pow(10,Math.max(0,Math.floor(Math.log10(Math.max(firepower,1)))-4));const displayFirepower=Math.floor(firepower/displayUnit)*displayUnit;
  return{basePool,pool,finalCorr,firepower,displayFirepower,displayDiff:Math.round(firepower)-displayFirepower,
         missing,appliedList,excellenceProb,excellenceOn,excellenceSupport,troopBit,movementSpeed,opponentCount,
-        troopName:(front.troopBit===null||front.troopBit===undefined)?'保留':(TROOP_NAMES[troopBit]||String(troopBit)),unitCost,cardCost,cardCosts,effectiveCost,kaidouAdjusted,notes};
+        troopName:(front.troopBit===null||front.troopBit===undefined)?'保留':(TROOP_NAMES[troopBit]||String(troopBit)),unitCost,cardCost,cardCosts,effectiveCost,joinCost,mujinCostReduction,kaidouAdjusted,notes};
 }
 // Processing order (fina 2026-12-30): when the first front image is
 // pasted/selected, process it in the background so the back image can
@@ -2341,47 +2969,45 @@ function calculate(results,front,forceExcellence=false){
 // background pass from writing status after a newer front image or
 // a full run has superseded it.
 //
-// Paste acceptance first (fina 2026-12-30, v216 still did not accept
-// the next work after the front file was pasted): accepting a file
-// must never wait for, or be blocked by, front processing.
-// - The front pre-read runs ONLY in a Web Worker. There is no
-//   main-thread fallback: if Worker/OffscreenCanvas is unavailable
-//   or the worker errors (e.g. a preview environment that blocks
-//   blob workers), the pre-read is simply skipped and the status
-//   says so. The old fallback ran readFront() synchronously on the
-//   main thread, which froze paste/click acceptance for the whole
-//   reading. Skipping is safe because the pre-read is display-only
-//   and 戦闘力を表示 runs all processing through anyway.
-// - Worker construction itself is deferred to the next task, so the
-//   paste/change handler returns and the browser can paint and
-//   accept the next paste/click before any worker work starts.
-// - Pasted/dropped files are kept in frontFile/backFile variables.
-//   Acceptance does not depend on assigning input.files through a
-//   constructed DataTransfer (unsupported in some browsers), which
-//   could silently kill the back paste.
-let inputGeneration=0,frontBackgroundTimer=null,frontWorker=null,frontWorkerUrl=null,nextPasteTarget='front';
-let frontFile=null,backFile=null,backReceived=false,frontWorkerSourceCache=null;
+// Paste acceptance first (fina 2026-12-30): accepting a file must
+// never wait for, or be blocked by, front processing. The pre-read
+// runs ONLY in a Web Worker; there is no main-thread fallback for
+// it. Pasted/dropped files are kept in frontFile/backFile variables.
+//
+// Distributed run (fina 2026-12-30, v223): 戦闘力を表示 no longer
+// runs everything sequentially on the main thread. The work is
+// split where it is independent, keeping each unit's internal
+// sequential processing (and its learning chain) as it was:
+// - front read: 1 worker (whole front, per-card sequential inside)
+// - back skills: 1 worker per card (4 seats sequential inside the
+//   card, learn chain inside the card). Tiles are cut once on the
+//   main thread (small copies) and sent to the card workers, so
+//   the full back image is decoded/anchored once, not per worker.
+// - back total-attack + tile cutting: main thread, in parallel
+//   with the workers.
+// - seats that did not match in the card workers are re-tried
+//   sequentially in one worker with the global learn chain (the
+//   last matched seat before it), as in the sequential read.
+// The pool is warmed when the first image is accepted (staggered,
+// so paste acceptance is not blocked), and reused across runs;
+// worker startup/template parsing is paid once, in the background.
+// If Workers are unavailable or any distributed task fails, the
+// whole run falls back to the sequential main-thread processing
+// (runSequential) from resetStatus -- never a partial result.
+// Timings per part are shown in the result so the split can be
+// judged on fina's screen (fina is the final collation).
+let inputGeneration=0,frontBackgroundTimer=null,nextPasteTarget='front';
+let frontFile=null,backFile=null,backReceived=false,workerSourceCache=null;
+let pool=[],poolUrl=null,poolQueue=[],taskSeq=0,poolFailed=false;
 function setProcessStatus(text){
  const el=document.getElementById('processStatus');if(el)el.textContent=text;
 }
-function cancelFrontBackground(){
- inputGeneration++;
- if(frontBackgroundTimer!==null){clearTimeout(frontBackgroundTimer);frontBackgroundTimer=null}
- if(frontWorker){try{frontWorker.terminate()}catch(_){}frontWorker=null}
- if(frontWorkerUrl){try{URL.revokeObjectURL(frontWorkerUrl)}catch(_){}frontWorkerUrl=null}
+function poolSize(){
+ const hc=(typeof navigator!=='undefined'&&navigator.hardwareConcurrency)||4;
+ return Math.max(2,Math.min(5,hc-1));
 }
-// Parallel paste acceptance (fina 2026-12-30): the front pre-read
-// runs in a Web Worker, in parallel with paste acceptance on the
-// main thread, so the back image can be pasted immediately while
-// the front is still being processed. The worker runs the same
-// core code (this script up to the UI wiring) with a minimal
-// document/window shim: canvas becomes OffscreenCanvas, display
-// elements become dummies (the worker only returns a summary).
-// The pre-read is never reused for calculation: 戦闘力を表示
-// terminates the worker and runs all processing through on the
-// main thread.
-function frontWorkerSource(){
- if(frontWorkerSourceCache)return frontWorkerSourceCache;
+function workerSource(){
+ if(workerSourceCache)return workerSourceCache;
  const script=document.getElementById('ixaScript').textContent;
  const core=script.slice(0,script.indexOf('// Processing order (fina 2026-12-30): when the first front'));
  const shim=[
@@ -2392,57 +3018,127 @@ function frontWorkerSource(){
   "self.localStorage={getItem:()=>null,setItem:()=>{}};"
  ].join('\n');
  const handler=[
-  "self.onmessage=async e=>{const{generation,file}=e.data;",
-  "try{resetStatus();const bmp=await loadImage(file);const v=readFront(bmp);",
-  "self.postMessage({generation,ok:true,summary:{unit_attack:v.unit_attack,card_costs:v.card_costs,soldiers:v.soldiers,grades:v.grades,troopCards:v.troopCards}});}",
-  "catch(err){self.postMessage({generation,ok:false,error:String(err&&err.message||err)})}};"
+  "self.onmessage=async e=>{const d=e.data||{},taskId=d.taskId;",
+  "try{let out,transfer=[];",
+  "if(d.kind==='warm'){out={ready:true}}",
+  "else if(d.kind==='front'){resetStatus();let v;",
+  " if(d.convertB){const info=await identifyImageFile(d.file);const bmp0=await createImageBitmap(d.file);",
+  "  const cv=new OffscreenCanvas(Math.round(bmp0.width*0.85),Math.round(bmp0.height*0.85));",
+  "  cv.getContext('2d').drawImage(bmp0,0,0,cv.width,cv.height);v=readFront(cv,{fileInfo:info})}",
+  " else{const bmp=await loadImage(d.file);v=readFront(bmp)}",
+  " if(d.preRead){out={summary:{unit_attack:v.unit_attack,card_costs:v.card_costs,soldiers:v.soldiers,grades:v.grades,troopCards:v.troopCards}}}",
+  " else{const cardImages=(window.__cardImages||[]).map(c=>({w:c.w,h:c.h,data:new Uint8ClampedArray(c.data)}));",
+  "  transfer=cardImages.map(c=>c.data.buffer);",
+  "  out={frontValues:v,cardImages,device:window.__device||null,",
+  "   attackPos:(__els.attackPos||{}).textContent||'',gradeRead:(__els.gradeRead||{}).textContent||'',",
+  "   soldierLearn:window.__soldierLearnData||null};}}",
+  "else if(d.kind==='backCard'||d.kind==='backRescue'){resetStatus();",
+  " window.__skillLearnData=d.learnData||new Array(16).fill(null);",
+  " const results=d.results||new Array(16).fill(null);",
+  " const tiles=d.tiles.length===d.indices.length?(()=>{const t=new Array(16);d.indices.forEach((gi,k)=>{t[gi]=d.tiles[k]});return t})():d.tiles;",
+  " readSkillSeats(tiles,d.indices,[],results);",
+  " out={results:d.indices.map(i=>results[i]),learnData:d.indices.map(i=>window.__skillLearnData[i])};}",
+  "else throw new Error('unknown task '+d.kind);",
+  "self.postMessage({taskId,ok:true,out},transfer);}",
+  "catch(err){self.postMessage({taskId,ok:false,error:String(err&&err.message||err)})}};"
  ].join('\n');
- frontWorkerSourceCache=shim+'\n'+core+'\n'+handler;
- return frontWorkerSourceCache;
+ workerSourceCache=shim+'\n'+core+'\n'+handler;
+ return workerSourceCache;
+}
+function makeSlot(){
+ const slot={w:new Worker(poolUrl),busy:false,kind:null,taskId:0,resolve:null,reject:null,lastKind:null};
+ slot.w.onmessage=e=>{
+  const d=e.data||{};
+  if(!slot.busy||d.taskId!==slot.taskId)return;
+  const resolve=slot.resolve,reject=slot.reject;
+  slot.busy=false;slot.kind=null;slot.resolve=slot.reject=null;
+  if(d.ok)resolve(d.out);else reject(new Error(d.error||'worker error'));
+  pumpPool();
+ };
+ slot.w.onerror=()=>{
+  const reject=slot.reject;
+  slot.busy=false;slot.kind=null;slot.resolve=slot.reject=null;
+  // Replace the dead worker so queued tasks cannot hang; the
+  // failed task itself rejects and the run falls back sequential.
+  const i=pool.indexOf(slot);
+  try{slot.w.terminate()}catch(_){}
+  if(i>=0){try{pool[i]=makeSlot()}catch(e){poolFailed=true;pool.splice(i,1)}}
+  if(reject)reject(new Error('worker failed'));
+  pumpPool();
+ };
+ return slot;
+}
+function ensurePool(){
+ if(poolFailed||pool.length)return pool.length>0;
+ if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return false;
+ try{
+  poolUrl=URL.createObjectURL(new Blob([workerSource()],{type:'text/javascript'}));
+  pool.push(makeSlot());
+  // Warm the rest staggered in the background: parsing the core
+  // (templates included) in 5 workers at once would jank the
+  // paste acceptance on a phone. Tasks queue until a slot exists.
+  let made=1;const want=poolSize();
+  const addNext=()=>{
+   if(made>=want||poolFailed)return;
+   try{pool.push(makeSlot());made++;pumpPool()}catch(e){poolFailed=true;return}
+   if(made<want)setTimeout(addNext,50);
+  };
+  if(want>1)setTimeout(addNext,50);
+  return true;
+ }catch(e){poolFailed=true;return false}
+}
+function pumpPool(){
+ for(const slot of pool){
+  if(slot.busy||!poolQueue.length)continue;
+  // Prefer the worker that already read the front (its template
+  // caches are warm) for the next front task.
+  let qi=0;
+  if(poolQueue[0].kind==='front'){
+   const warm=pool.find(s=>!s.busy&&s.lastKind==='front');
+   if(warm&&warm!==slot)continue;
+  }
+  const task=poolQueue.splice(qi,1)[0];
+  slot.busy=true;slot.kind=task.kind;slot.taskId=task.taskId;
+  slot.resolve=task.resolve;slot.reject=task.reject;slot.lastKind=task.kind;slot.preRead=!!task.payload.preRead;
+  try{slot.w.postMessage({taskId:task.taskId,kind:task.kind,...task.payload})}
+  catch(e){slot.busy=false;slot.kind=null;task.reject(e)}
+ }
+}
+function dispatch(kind,payload){
+ return new Promise((resolve,reject)=>{
+  poolQueue.push({taskId:++taskSeq,kind,payload,resolve,reject});
+  pumpPool();
+ });
+}
+function cancelPreRead(){
+ inputGeneration++;
+ if(frontBackgroundTimer!==null){clearTimeout(frontBackgroundTimer);frontBackgroundTimer=null}
+ // Drop a queued pre-read; terminate+respawn a worker running one
+ // (its result would be discarded anyway). Pool workers doing
+ // real run tasks are never touched here.
+ poolQueue=poolQueue.filter(t=>{
+  if(t.kind==='front'&&t.payload.preRead){t.reject(new Error('cancelled'));return false}
+  return true;
+ });
+ for(let i=0;i<pool.length;i++){
+  const slot=pool[i];
+  if(slot.busy&&slot.kind==='front'&&slot.preRead){
+   try{slot.w.terminate()}catch(_){}
+   if(slot.reject)slot.reject(new Error('cancelled'));
+   try{pool[i]=makeSlot()}catch(e){poolFailed=true;pool.splice(i,1)}
+  }
+ }
+ pumpPool();
 }
 function frontPreReadSkipped(generation){
  if(generation!==inputGeneration)return;
- // No main-thread pre-read here, ever: it would block acceptance
- // of the next paste/click. 戦闘力を表示 does the full processing.
  setProcessStatus(backReceived
   ?'表を受け取りました（並列の先読みはこの環境では不可）。「戦闘力を表示」で全部処理を通します'
   :'表を受け取りました（並列の先読みはこの環境では不可）。裏をすぐ貼れます。「戦闘力を表示」で全部処理を通します');
 }
-function startFrontWorker(file,generation){
- try{
-  if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')throw new Error('no worker');
-  frontWorkerUrl=URL.createObjectURL(new Blob([frontWorkerSource()],{type:'text/javascript'}));
-  frontWorker=new Worker(frontWorkerUrl);
-  frontWorker.onmessage=e=>{
-   const d=e.data||{};
-   if(d.generation!==inputGeneration)return; // superseded: write nothing
-   if(frontWorker){try{frontWorker.terminate()}catch(_){}frontWorker=null}
-   if(frontWorkerUrl){try{URL.revokeObjectURL(frontWorkerUrl)}catch(_){}frontWorkerUrl=null}
-   if(d.ok&&d.summary){
-    const sm=d.summary;
-    setProcessStatus('表の裏処理済み（並列）：総攻撃力 '+(sm.unit_attack||'-')+' / コスト '+(sm.card_costs||[]).join('+')+' / 兵数 '+(sm.soldiers||[]).join('/')+(backReceived?'。「戦闘力を表示」で全部処理を通します':'。裏を貼って「戦闘力を表示」を押してください（表示で全部処理を通します）'));
-   }else{
-    setProcessStatus(backReceived
-     ?'表の裏処理で保留。「戦闘力を表示」で全部処理を通します'
-     :'表の裏処理で保留。裏を貼って「戦闘力を表示」を押してください（表示で全部処理を通します）');
-   }
-  };
-  frontWorker.onerror=()=>{
-   if(generation!==inputGeneration)return;
-   if(frontWorker){try{frontWorker.terminate()}catch(_){}frontWorker=null}
-   if(frontWorkerUrl){try{URL.revokeObjectURL(frontWorkerUrl)}catch(_){}frontWorkerUrl=null}
-   frontPreReadSkipped(generation); // worker failed: skip pre-read, never block the main thread
-  };
-  frontWorker.postMessage({generation,file});
- }catch(e){
-  frontPreReadSkipped(generation);
- }
-}
 function scheduleFrontBackground(file){
- cancelFrontBackground();
+ cancelPreRead();
  const generation=inputGeneration;
- // The next paste goes to the back right away, before the front
- // background processing starts or finishes.
  nextPasteTarget='back';
  backReceived=!!backFile;
  setProcessStatus(backReceived
@@ -2453,7 +3149,17 @@ function scheduleFrontBackground(file){
  frontBackgroundTimer=setTimeout(()=>{
   frontBackgroundTimer=null;
   if(generation!==inputGeneration)return;
-  startFrontWorker(file,generation);
+  if(!ensurePool()){frontPreReadSkipped(generation);return}
+  const task=dispatch('front',{file,preRead:true});
+  task.then(out=>{
+   if(generation!==inputGeneration)return;
+   const sm=out&&out.summary;
+   if(sm)setProcessStatus('表の裏処理済み（並列）：総攻撃力 '+(sm.unit_attack||'-')+' / コスト '+(sm.card_costs||[]).join('+')+' / 兵数 '+(sm.soldiers||[]).join('/')+(backReceived?'。「戦闘力を表示」で全部処理を通します':'。裏を貼って「戦闘力を表示」を押してください（表示で全部処理を通します）'));
+   else setProcessStatus('表の裏処理で保留。「戦闘力を表示」で全部処理を通します');
+  }).catch(()=>{
+   if(generation!==inputGeneration)return;
+   frontPreReadSkipped(generation);
+  });
  },0);
 }
 function acceptImageFile(id,file){
@@ -2463,14 +3169,15 @@ function acceptImageFile(id,file){
  if(id==='front'){
   frontFile=file;
   resetStatus(); // 初期化 > 入力 > 計算 (fina 2026-12-30)
-  // Return immediately after scheduling: do not block the paste
-  // of the back image on the front reading.
   scheduleFrontBackground(file);
  }else{
   backFile=file;
   backReceived=true;
   nextPasteTarget='back';
   setProcessStatus('裏を受け取りました。「戦闘力を表示」で全部処理を通します');
+  // Warm the pool in the background while fina reaches for the
+  // button; acceptance itself never waits for it.
+  setTimeout(()=>{try{ensurePool()}catch(_){}},0);
  }
 }
 for(const id of['front','back']){
@@ -2501,21 +3208,15 @@ document.addEventListener('drop',e=>{
  }catch(_){}
  acceptImageFile(target,files[0]);
 });
-run.onclick=async()=>{
- // 戦闘力表示で処理を全部通す (fina 2026-12-30): cancel any pending
- // front background pass and re-run every step here -- front read,
- // back unit-attack collation, back skills, calculation. Background
- // pre-read results are not reused.
- cancelFrontBackground();
- resetStatus(); // 初期化 > 入力 > 計算 (fina 2026-12-30): initialize status once, then reflect loaded images, then calculate
- setProcessStatus('戦闘力表示：全部処理を通しています…');
- out.hidden=false;out.innerHTML='<p>端末内で識別・計算中…</p>';
- try{
-  const frontInputFile=frontFile||front.files[0],backInputFile=backFile||back.files[0];
-  if(!frontInputFile||!backInputFile)throw new Error('表と裏、2枚の画像が必要です');
-  const[frontBmp,backBmp]=await Promise.all([loadImage(frontInputFile),loadImage(backInputFile)]);
-  let frontValues=readFront(frontBmp);collateUnitAttack(frontValues,readUnitAttack(backBmp));const cards=frontValues.troopCards;if(cards.some(n=>!n))throw new Error('兵種を読み取れないカードがあります（'+cards.map((n,i)=>'カード'+(i+1)+':'+(n||'読取不可')).join(' / ')+'）');const manualSpeed=parseFloat(document.getElementById('manualSpeed').value.replace(/,/g,''));if(manualSpeed>0)frontValues.movement_speed=manualSpeed;const manualOpponentCount=parseInt(document.getElementById('manualOpponentCount').value.replace(/[^0-9]/g,''));if(!Number.isNaN(manualOpponentCount))frontValues.opponent_count=manualOpponentCount;const manualExcellenceSupport=parseInt(document.getElementById('manualExcellenceSupport').value.replace(/[^0-9]/g,''));if(!Number.isNaN(manualExcellenceSupport))frontValues.excellence_support=manualExcellenceSupport;
-
+function finishRun(frontValues,results,extraNote){
+ const cards=frontValues.troopCards;
+ if(cards.some(n=>!n))throw new Error('兵種を読み取れないカードがあります（'+cards.map((n,i)=>'カード'+(i+1)+':'+(n||'読取不可')).join(' / ')+'）');
+ const manualSpeed=parseFloat(document.getElementById('manualSpeed').value.replace(/,/g,''));
+ if(manualSpeed>0)frontValues.movement_speed=manualSpeed;
+ const manualOpponentCount=parseInt(document.getElementById('manualOpponentCount').value.replace(/[^0-9]/g,''));
+ if(!Number.isNaN(manualOpponentCount))frontValues.opponent_count=manualOpponentCount;
+ const manualExcellenceSupport=parseInt(document.getElementById('manualExcellenceSupport').value.replace(/[^0-9]/g,''));
+ if(!Number.isNaN(manualExcellenceSupport))frontValues.excellence_support=manualExcellenceSupport;
  const TROOP_TOURITSU=[[0, -1], [0, -1], [0, 1], [0, -1], [1, -1], [1, -1], [2, 1], [1, -1], [2, -1], [2, -1], [0, 2], [2, -1], [3, -1], [3, -1], [3, -1], [1, 3], [0, 3], [2, 3], [1, 3], [0, 3]];
  const troopChars=(frontValues.troopBit!==null&&frontValues.troopBit!==undefined)?TROOP_TOURITSU[frontValues.troopBit]:null;
  const TOURITSU={B:[1,1.025,1.05,1.075,1.1,1.125,1.15,1.2],A:[1.025,1.05,1.075,1.1,1.125,1.15,1.175,1.225],S:[1.05,1.075,1.1,1.125,1.15,1.175,1.2,1.25],SS:[1.075,1.1,1.125,1.15,1.175,1.2,1.225,1.275],SSS:[1.1,1.125,1.15,1.175,1.2,1.225,1.25,1.3],X:[1.125,1.15,1.175,1.2,1.225,1.25,1.275,1.325],XX:[1.15,1.175,1.2,1.225,1.25,1.275,1.3,1.35],XXX:[1.2,1.225,1.25,1.275,1.3,1.325,1.35,1.4]};
@@ -2528,19 +3229,155 @@ run.onclick=async()=>{
   const sol=(frontValues.soldiers&&frontValues.soldiers[i])?frontValues.soldiers[i]:parseFloat(document.getElementById('cardSoldiers'+i).value.replace(/,/g,''));frontValues.card_soldiers.push(sol||0);frontValues.card_coeffs.push(coeff);const ta=[18,23,26,27,17,22,27,26,19,24,26,27,18,23,25,28,30,31,32,32][(frontValues.troopBit===null||frontValues.troopBit===undefined)?18:frontValues.troopBit]||0;const sp=sol>0?sol*ta*coeff:0;if(sol>0){touritsuCommander+=sp;touritsuFilled++}krows.push((i===0?'部隊長':'小隊長'+i)+' 兵数分 '+Math.round(sp).toLocaleString()+'（'+(sol||0)+'×'+ta+'×'+coeff+'）')
  }
  if(touritsuFilled===4){frontValues.kaidou_commander=Math.max(0,(frontValues.unit_attack||0)-touritsuCommander);krows.push('武将分 '+Math.round(frontValues.kaidou_commander).toLocaleString())}const kr=document.getElementById('kaidouRows');if(kr)kr.innerHTML=krows.join('<br>');
-  const manualKaidouDiff=parseFloat(document.getElementById('manualKaidouDiff').value.replace(/,/g,''));if(manualKaidouDiff>0)frontValues.kaidou_diff=manualKaidouDiff;
-  const results=readBackSkills(backBmp);
-  const calc=calculate(results,frontValues);
-  const rows=results.map((r,i)=>`<tr><td>${Math.floor(i/4)+1}-${i%4+1}</td><td>${r.status}</td><td>${r.name||'-'}</td><td>${r.level||'-'}</td><td>${calc.appliedList[i]==null?'-':Math.round(calc.appliedList[i]*100)/100}</td></tr>`).join('');
-     const warns=[];if(frontValues.troopBit==null)warns.push('兵種');const badCost=(frontValues.card_costs||[]).length!==4||frontValues.card_costs.some(v=>v==null);if(badCost)warns.push('カードコスト');if(frontValues.card_soldiers.some(v=>!v))warns.push('指揮兵数');const badSkills=results.filter(r=>r.status!=='match').length;if(badSkills)warns.push('スキル'+badSkills+'枠');
-   out.innerHTML=`${warns.length?'<p style="color:#ff4d4d;font-weight:800">読み取れない項目があります（'+warns.join('・')+'）。戦闘力は不正確な可能性があります。</p>':''}<div class="muted">戦闘力（表示・上5桁切り捨て）</div><div class="power">${calc.displayFirepower.toLocaleString('ja-JP')}</div>
+ const manualKaidouDiff=parseFloat(document.getElementById('manualKaidouDiff').value.replace(/,/g,''));
+ if(manualKaidouDiff>0)frontValues.kaidou_diff=manualKaidouDiff;
+ const calc=calculate(results,frontValues);
+ const rows=results.map((r,i)=>`<tr><td>${Math.floor(i/4)+1}-${i%4+1}</td><td>${r.status}</td><td>${r.name||'-'}</td><td>${r.level||'-'}</td><td>${calc.appliedList[i]==null?'-':Math.round(calc.appliedList[i]*100)/100}</td></tr>`).join('');
+ const warns=[];if(frontValues.troopBit==null)warns.push('兵種');const badCost=(frontValues.card_costs||[]).length!==4||frontValues.card_costs.some(v=>v==null);if(badCost)warns.push('カードコスト');if(frontValues.card_soldiers.some(v=>!v))warns.push('指揮兵数');const badSkills=results.filter(r=>r.status!=='match').length;if(badSkills)warns.push('スキル'+badSkills+'枠');
+ out.innerHTML=`${warns.length?'<p style="color:#ff4d4d;font-weight:800">読み取れない項目があります（'+warns.join('・')+'）。戦闘力は不正確な可能性があります。</p>':''}<div class="muted">戦闘力（表示・上5桁切り捨て）</div><div class="power">${calc.displayFirepower.toLocaleString('ja-JP')}</div>
   <p>計算値 ${Math.round(calc.firepower).toLocaleString('ja-JP')}（表示との差 ${calc.displayDiff>=0?'+':''}${calc.displayDiff.toLocaleString('ja-JP')}、表示切り捨ての範囲内）</p>
-  <p>総攻撃力 ${frontValues.unit_attack.toLocaleString()}（${frontValues.unit_attack_collation_text||'表裏照合なし'}）${calc.kaidouAdjusted!=null?' / スキル適用後部隊攻撃力 '+Math.round(calc.kaidouAdjusted).toLocaleString():''} / 兵種 ${calc.troopName}（4枚とも確認） / 適用pool ${Math.round(calc.pool*100)/100} / 基礎pool ${Math.round(calc.basePool*100)/100} / 最終補正 ${calc.finalCorr}% / 卓越確率 ${calc.excellenceProb}% / 移動速度 ${calc.movementSpeed==null?'未入力':calc.movementSpeed} / 相手の人数 ${calc.opponentCount==null?'未入力':calc.opponentCount} / 外部卓越補助 ${calc.excellenceSupport?('+'+calc.excellenceSupport+'%pt'):'なし'} / カードコスト ${calc.cardCost==null?'読取不可':Math.round(calc.cardCost*10)/10}${calc.cardCosts?'('+calc.cardCosts.join('+')+')':''}（実効 ${calc.effectiveCost==null?'-':calc.effectiveCost}）</p>
+  <p>総攻撃力 ${frontValues.unit_attack.toLocaleString()}（${frontValues.unit_attack_collation_text||'表裏照合なし'}）${calc.kaidouAdjusted!=null?' / スキル適用後部隊攻撃力 '+Math.round(calc.kaidouAdjusted).toLocaleString():''} / 兵種 ${calc.troopName}（4枚とも確認） / 適用pool ${Math.round(calc.pool*100)/100} / 基礎pool ${Math.round(calc.basePool*100)/100} / 最終補正 ${calc.finalCorr}% / 卓越確率 ${calc.excellenceProb}% / 移動速度 ${calc.movementSpeed==null?'未入力':calc.movementSpeed} / 相手の人数 ${calc.opponentCount==null?'未入力':calc.opponentCount} / 外部卓越補助 ${calc.excellenceSupport?('+'+calc.excellenceSupport+'%pt'):'なし'} / カードコスト ${calc.cardCost==null?'読取不可':Math.round(calc.cardCost*10)/10}${calc.cardCosts?'('+calc.cardCosts.join('+')+')':''}（${calc.joinCost!=null&&calc.joinCost!==calc.effectiveCost?'自合流使用コスト '+calc.joinCost+' / コストスキル用実効 '+calc.effectiveCost:'実効 '+(calc.effectiveCost==null?'-':calc.effectiveCost)}）</p>
   ${calc.notes.map(n=>'<p>'+n+'</p>').join('')}
+  ${extraNote?'<p class="muted">'+extraNote+'</p>':''}
   <p class="ok">LLM無し・端末内計算</p>
   <table><tr><th>席</th><th>状態</th><th>スキル</th><th>LV/TR</th><th>適用%</th></tr>${rows}</table>
   ${calc.missing.length?'<p>参照なし: '+calc.missing.join(', ')+'</p>':''}`;
-}catch(err){out.innerHTML='<p>保留: '+err.message+'</p>'}
+}
+async function runSequential(frontInputFile,backInputFile,note){
+ const[frontBmp,backBmp]=await Promise.all([loadImage(frontInputFile),loadImage(backInputFile)]);
+ const frontValues=readFront(frontBmp);
+ collateUnitAttack(frontValues,readUnitAttack(backBmp));
+ const results=readBackSkills(backBmp);
+ finishRun(frontValues,results,note||'逐次処理（主スレッド）');
+}
+async function runDistributed(frontInputFile,backInputFile){
+ if(!ensurePool())throw new Error('worker unavailable');
+ const t0=performance.now(),ms=t=>Math.round(t)+'ms';
+ const timed=p=>{const s=performance.now();return p.then(v=>({v,ms:performance.now()-s}))};
+ // Dual branch (fina 2026-12-30): A reads the received image
+ // as-is, B reads a converted image in another worker; the two
+ // are collated and the difference is output. Known-PC images
+ // (PNG 96dpi, reading already exact on fina's screen) keep the
+ // single branch; phone/unknown images run both.
+ let dual=true;
+ const maskB=(()=>{try{const el=document.getElementById('maskB');
+  return el?el.checked:localStorage.getItem('ixa-mask-b')==='1'}catch(_){return false}})();
+ try{
+  const infos=await Promise.all([identifyImageFile(frontInputFile),
+   identifyImageFile(backInputFile)]);
+  dual=!maskB&&infos.some(x=>x.kind!=='pc');
+ }catch(_){}
+ const frontTask=timed(dispatch('front',{file:frontInputFile}));frontTask.catch(()=>{});
+ const frontTaskB=dual?timed(dispatch('front',{file:frontInputFile,convertB:true})):null;
+ if(frontTaskB)frontTaskB.catch(()=>{});
+ // Main thread in parallel: decode back, cut tiles once, dispatch
+ // the 4 cards (A original tiles, B converted tiles), then read
+ // the back total-attack while they run.
+ const backBmp=await loadImage(backInputFile);
+ const tTiles0=performance.now();
+ const tiles=backTiles(backBmp);
+ const tilesB=dual?tiles.map(convertTileB):null;
+ const tilesMs=performance.now()-tTiles0;
+ const device=window.__backDevice||'pc';
+ const cardTasks=[0,1,2,3].map(card=>timed(dispatch('backCard',
+  {tiles:tiles.slice(card*4,card*4+4),indices:[card*4,card*4+1,card*4+2,card*4+3]})));
+ const cardTasksB=dual?[0,1,2,3].map(card=>timed(dispatch('backCard',
+  {tiles:tilesB.slice(card*4,card*4+4),indices:[card*4,card*4+1,card*4+2,card*4+3]}))):null;
+ const tAttack0=performance.now();
+ const backAttack=readUnitAttack(backBmp);
+ const attackMs=performance.now()-tAttack0;
+ const frontRes=await frontTask;
+ const frontResB=frontTaskB?await frontTaskB:null;
+ const cardRes=await Promise.all(cardTasks);
+ const cardResB=cardTasksB?await Promise.all(cardTasksB):null;
+ const aResults=new Array(16).fill(null),learnData=new Array(16).fill(null);
+ cardRes.forEach((cr,card)=>{
+  cr.v.results.forEach((r,k)=>{aResults[card*4+k]=r});
+  cr.v.learnData.forEach((r,k)=>{learnData[card*4+k]=r});
+ });
+ let bResults=null;
+ if(cardResB){bResults=new Array(16).fill(null);
+  cardResB.forEach((cr,card)=>{
+   cr.v.results.forEach((r,k)=>{bResults[card*4+k]=r});
+  });
+ }
+ const collated=collateSkillBranches(aResults,bResults);
+ let results=collated.results;
+ // Rescue: seats neither branch could match are re-tried
+ // sequentially with the global learn chain, exactly the learn
+ // reference the sequential read would have used. A both-match
+ // conflict is NOT rescued away: it stays hold with its diff.
+ const rescueIdx=results.map((r,i)=>(r.status!=='match'&&r.collate!=='conflict')?i:-1).filter(i=>i>=0);
+ let rescueMs=0;
+ if(rescueIdx.length){
+  const rr=await timed(dispatch('backRescue',
+   {tiles,indices:rescueIdx,results,learnData}));
+  rescueMs=rr.ms;
+  rr.v.results.forEach((r,k)=>{results[rescueIdx[k]]=r});
+  rr.v.learnData.forEach((r,k)=>{learnData[rescueIdx[k]]=r});
+ }
+ const frontOut=frontRes.v,frontValues=frontOut.frontValues;
+ const frontDiffs=frontResB?collateFrontBranches(frontValues,frontResB.v.frontValues):[];
+ collateUnitAttack(frontValues,backAttack);
+ // Apply the front worker's display side effects on the main DOM.
+ if(frontOut.attackPos)document.getElementById('attackPos').textContent=frontOut.attackPos;
+ if(frontOut.gradeRead)document.getElementById('gradeRead').textContent=frontOut.gradeRead;
+ window.__cardStrings=frontValues.cardStrings;
+ window.__cardImages=(frontOut.cardImages||[]).map(c=>({data:c.data,w:c.w,h:c.h}));
+ try{showCardStrings()}catch(_){}
+ window.__skillLearnData=learnData;
+ try{localStorage.setItem('ixa-skill-learn-'+device,JSON.stringify(learnData))}catch(_){}
+ if(frontOut.soldierLearn&&frontOut.device){
+  window.__soldierLearnData=frontOut.soldierLearn;
+  try{localStorage.setItem('ixa-soldier-learn-'+frontOut.device,
+   JSON.stringify(frontOut.soldierLearn))}catch(_){}
+ }
+ const totalMs=performance.now()-t0;
+ const diffNote=dual
+  ?' / 照合差分 表['+(frontDiffs.length?frontDiffs.join('、'):'差分なし')+']'
+   +' 裏[一致確認'+collated.confirmed+'席'
+   +(collated.diffs.length?'、'+collated.diffs.join('、'):'、差分なし')+']'
+  :(maskB?' / 照合なし（B枝マスク・Aのみ）':' / 照合なし（PC既知画像・単一枝）');
+ const note='分散処理（worker '+pool.length+'台'+(dual?'・A原画像/B変換画像の二枝照合':'')+'）: 表 '+ms(frontRes.ms)
+  +(frontResB?'（B '+ms(frontResB.ms)+'）':'')
+  +' / 裏タイル切出(主) '+ms(tilesMs)
+  +' / 裏スキル4カード並列 '+cardRes.map(cr=>ms(cr.ms)).join('/')
+  +(cardResB?'（B '+cardResB.map(cr=>ms(cr.ms)).join('/')+'）':'')
+  +' / 裏総攻撃力(主) '+ms(attackMs)
+  +(rescueIdx.length?' / 未一致'+rescueIdx.length+'席を逐次再試行 '+ms(rescueMs):'')
+  +' / 合計 '+ms(totalMs)+diffNote;
+ finishRun(frontValues,results,note);
+}
+run.onclick=async()=>{
+ // 戦闘力表示で処理を全部通す (fina 2026-12-30): cancel any pending
+ // front background pre-read and re-run every step -- distributed
+ // across the worker pool + main thread (v223), falling back to
+ // the sequential main-thread run if workers are unavailable or a
+ // distributed task fails. Pre-read results are not reused.
+ cancelPreRead();
+ resetStatus(); // 初期化 > 入力 > 計算 (fina 2026-12-30)
+ setProcessStatus('戦闘力表示：全部処理を通しています（分散処理）…');
+ out.hidden=false;out.innerHTML='<p>端末内で識別・計算中…</p>';
+ await new Promise(r=>setTimeout(r,0)); // let the status paint
+ try{
+  const frontInputFile=frontFile||front.files[0],backInputFile=backFile||back.files[0];
+  if(!frontInputFile||!backInputFile)throw new Error('表と裏、2枚の画像が必要です');
+  try{
+   await runDistributed(frontInputFile,backInputFile);
+  }catch(distErr){
+   // Never a partial result: reset and run everything through
+   // sequentially on the main thread.
+   resetStatus();
+   setProcessStatus('分散処理不可（'+distErr.message+'）。逐次処理で全部通します…');
+   await new Promise(r=>setTimeout(r,0));
+   await runSequential(frontInputFile,backInputFile,
+    '逐次処理（分散不可のため: '+distErr.message+'）');
+  }
+ }catch(err){out.innerHTML='<p>保留: '+err.message+'</p>'}
 };
 
+try{const mb=document.getElementById('maskB');
+ if(mb){const saved=localStorage.getItem('ixa-mask-b');
+  if(saved!==null)mb.checked=saved==='1';
+  mb.addEventListener('change',()=>{try{localStorage.setItem('ixa-mask-b',mb.checked?'1':'0')}catch(_){}});}}catch(_){}
 </script></body></html>
