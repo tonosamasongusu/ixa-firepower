@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v237</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v238</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -1423,7 +1423,7 @@ function attackRowReader(img,ac,digitTemps){
  return function readRow(posx,posy,th,shiftTol,width=145,keepSep=false,maxDigits=4){
   const mask=new Uint8Array(25*width);
   for(let yy=0;yy<25;yy++)for(let xx=0;xx<width;xx++){
-   mask[yy*width+xx]=gray[(posy-12+yy-gy0)*gw+(posx+xx-gx0)]>th?1:0;
+   mask[yy*width+xx]=(255-gray[(posy-12+yy-gy0)*gw+(posx+xx-gx0)])<255-th?1:0; // v238 negaposi: binarize, invert, read black ink
   }
   const runs=[];let a=-1;
   for(let x=0;x<width;x++){
@@ -1469,7 +1469,7 @@ function attackRowReader(img,ac,digitTemps){
    }
   }
   const digitCount=digitRuns.filter(r=>r).length;
-  if(keepSep?(digitCount<2||digitCount>maxDigits):digitCount!==7)return null;
+  if(keepSep?(digitCount<2||digitCount>maxDigits):(digitCount<5||digitCount>7))return null; // v238: 6-digit attack 899381
   let digits='',total=0;
   for(const run of digitRuns){
    if(!run){digits+='.';continue}
@@ -1510,7 +1510,7 @@ function searchUnitAttack(img,ac,digitTemps){
  const search=(posxs,posys,ths,shiftTol)=>{
   for(const posx of posxs)for(const posy of posys)for(const th of ths){
    const r=readRow(posx,posy,th,shiftTol);
-   if(r&&(!best||r.score<best.score))best={...r,posx,posy,th};
+   if(r&&(!best||r.score+(7-r.digits.length)*0.03<best.score+(7-best.digits.length)*0.03))best={...r,posx,posy,th}; // v238 length penalty
   }
  };
  search(range(ac.x[0],ac.x[1],ac.step),range(ac.y[0],ac.y[1],ac.step),ac.ths,false);
@@ -1987,7 +1987,45 @@ function readFront(bmp,opts){
   const orderedBars=(()=>{if(bars.length<4)return null;
    const srt=[...bars].sort((a,b)=>a.y-b.y);
    return[srt[0],...srt.slice(1).sort((a,b)=>a.x-b.x)];})();
-  const matchSoldierOriginal=(ci,src,hgt,gap,gray=true)=>{
+
+  // v238 direct feature reading of negaposi black digits (fina):
+  // holes, quadrant ink, top/mid/bottom bars, left/right verticals.
+  const featureDigit=(cell)=>{
+   const W=CELL_W,H=CELL_H,b=new Uint8Array(W*H);
+   for(let i=0;i<W*H;i++)b[i]=cell[i]>0.5?1:0;
+   // holes: background components not touching border
+   const seen=new Uint8Array(W*H);let holes=0,holeY=0;
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
+    if(b[i]||seen[i])continue;let touch=false,n=0,sy=0;const st=[i];seen[i]=1;
+    while(st.length){const j=st.pop(),jx=j%W,jy=(j/W)|0;n++;sy+=jy;
+     if(jx===0||jy===0||jx===W-1||jy===H-1)touch=true;
+     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=jx+dx,ny=jy+dy;
+      if(nx<0||ny<0||nx>=W||ny>=H)continue;const ni=ny*W+nx;
+      if(!b[ni]&&!seen[ni]){seen[ni]=1;st.push(ni)}}}
+    if(!touch&&n>=2){holes++;holeY+=sy/n/H}}
+   if(holes)holeY/=holes;
+   const zone=(x0,x1,y0,y1)=>{let n=0,t=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){t++;n+=b[y*W+x]}return t?Math.min(1,n/t*2.5):0};
+   const f=[Math.min(holes,2)/2,holeY,zone(0,6,0,5),zone(6,12,0,5),zone(0,6,5,11),zone(6,12,5,11),
+    zone(0,6,11,16),zone(6,12,11,16),zone(0,12,0,2),zone(0,12,7,9),zone(0,12,14,16),
+    zone(0,2,0,16),zone(10,12,0,16)];
+   // prototype feature table 0-9 (holes,holeY,TL,TR,ML,MR,BL,BR,top,mid,bot,left,right)
+   const P={'0':[.5,.5,.4,.4,.3,.3,.4,.4,.7,.1,.7,.6,.6],
+    '1':[0,0,.05,.3,.05,.3,.05,.3,.2,.15,.3,.05,.5],
+    '2':[0,0,.3,.4,.2,.3,.4,.2,.7,.4,.8,.2,.3],
+    '3':[0,0,.3,.4,.1,.4,.3,.4,.7,.5,.7,.15,.6],
+    '4':[0,0,.35,.3,.4,.4,.05,.4,.1,.7,.1,.35,.6],
+    '5':[0,0,.45,.2,.4,.25,.3,.4,.8,.5,.7,.4,.35],
+    '6':[.5,.65,.35,.2,.45,.3,.45,.4,.5,.5,.7,.6,.4],
+    '7':[0,0,.2,.45,.05,.35,.05,.25,.85,.15,.1,.05,.4],
+    '8':[1,.5,.4,.4,.35,.35,.4,.4,.7,.6,.7,.55,.55],
+    '9':[.5,.35,.4,.45,.3,.45,.2,.35,.7,.5,.5,.4,.6]};
+   let bd=null,bs=1e9;
+   for(const[d,pv]of Object.entries(P)){let sm=0;
+    for(let i=0;i<f.length;i++){const w=i<2?2:1;sm+=w*Math.abs(f[i]-pv[i])}
+    if(sm<bs){bs=sm;bd=d}}
+   return{d:bd,score:bs/14+0.12,features:f};
+  };
+  const matchSoldierOriginal=(ci,src,hgt,gap,gray=true,feature=false)=>{
    if(!orderedBars||!origImg||!origImg.data)return null;
    const bar=orderedBars[ci],k=bar.w/198;
    const grayAt=(x,y)=>{x=Math.round(x);y=Math.round(y);
@@ -2048,6 +2086,7 @@ function readFront(bmp,opts){
       let bs=1,bd=null,s1=1;
       for(const{d,q:tq}of temps){let sum=0;for(let kk=0;kk<cellLen;kk++)sum+=Math.abs(q[kk]-tq[kk]);
        const sc=sum/cellLen;if(sc<bs){bs=sc;bd=d[0]} if(d[0]==='1'&&sc<s1)s1=sc;}
+      if(feature){const fd=featureDigit(cell);sdigits+=fd.d;scoreSum+=fd.score;dscores.push(fd.score);continue}
       if(inkMax>=0&&inkMax-inkMin+1<=5){
        // Same narrow-ink rule as canonical phone pass (v226):
        // faint-ink width, not template score (8100->1100 vs
@@ -2123,6 +2162,10 @@ function readFront(bmp,opts){
    const storeLearn=(cand)=>storeSoldierLearn(ci,cand,learnRef);
    const passA=matchSoldierOriginal(ci,src,src.relH,src.relGap,false);
    const passB=matchSoldierOriginal(ci,src,src.relH2,src.relGap2,true);
+   const passNP=matchSoldierOriginal(ci,{...src,inkTh:170},src.relH,src.relGap,false); // v238 negaposi black-ink pass
+   if(passNP&&passNP.valid)passNP.source='phone-negaposi';
+   const passFeat=matchSoldierOriginal(ci,{...src,inkTh:170},src.relH,src.relGap,false,true);
+   if(passFeat&&passFeat.valid)passFeat.source='phone-feature';
    // Canonical-card candidate (fina 2026-12-30): on a 1170px phone
    // image the relative underline search found nothing on 3 cards
    // and a 5-digit misread on the 4th, while the canonical card
@@ -2133,7 +2176,7 @@ function readFront(bmp,opts){
    const canonBin=matchSoldierCells(ci,true,{...SEARCH_COORDS.pc.soldier,dyMin:460,dyMax:495,phoneGrayScore:true,binaryCell:true});
    if(canon&&canon.valid)canon.source='phone-canon';
    if(canonBin&&canonBin.valid)canonBin.source='phone-canon-bin';
-   const passes=[passA,passB,canon,canonBin].filter(p=>p&&p.valid);
+   const passes=[passA,passB,passNP,passFeat,canon,canonBin].filter(p=>p&&p.valid);
    if(!passes.length)return storeLearn({digits:'',valid:false,ended:false,score:1,
     underline:(passA&&passA.underline)||(passB&&passB.underline)||null,
     source:'phone-relative',
@@ -2155,7 +2198,7 @@ function readFront(bmp,opts){
    const base=fam[0];
    // Digit-level evidence: relative passes pooled into one family
    // (best digit score per digit value), canonical as the other.
-   const relPasses=[passA,passB].filter(p=>p&&p.valid&&p.digits.length===winLen);
+   const relPasses=[passA,passB,passFeat].filter(p=>p&&p.valid&&p.digits.length===winLen);
    const canonPass=[canon,canonBin].filter(p=>p&&p.valid&&p.digits.length===winLen);
    let digits='';const digitScores=[];
    for(let i=0;i<winLen;i++){
