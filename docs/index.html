@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v238</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v239</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -664,6 +664,13 @@ function levelScore(d,nam,spanEnd,reliable,device,blurN=1){
  return Object.entries(levelBest).map(([label,v])=>({label,...v})).sort((a,b)=>a.score-b.score);
 }
 function identify(tile,slot=0,opts={}){
+ // v239 (fina 2026-12-31): skill search removed/disabled.
+ // No name/level reference matching (narrowNames/fullNameScore/
+ // levelScore) is run; every seat is no_match so display and
+ // calculation proceed with 0 matched skills, never guessed.
+ return{status:'no_match',name:null,level:null,top:[],levelTop:[],
+  levelScore:1,nameScore:1,nameMargin:0,levelMargin:0,pass:null,
+  frame:(tile&&tile.frame)||null,skillSearchOff:true};
   // Individual seat processing (fina 2026-12-30): the learned pass
   // from previous seats (same device) is tried first for THIS seat;
   // a seat that cannot be read is retried alone with wider passes,
@@ -1469,7 +1476,7 @@ function attackRowReader(img,ac,digitTemps){
    }
   }
   const digitCount=digitRuns.filter(r=>r).length;
-  if(keepSep?(digitCount<2||digitCount>maxDigits):(digitCount<5||digitCount>7))return null; // v238: 6-digit attack 899381
+  if(keepSep?(digitCount<1||digitCount>maxDigits):(digitCount<4||digitCount>8))return null; // v239: digit count variable (attack 4-8, keepSep from 1)
   let digits='',total=0;
   for(const run of digitRuns){
    if(!run){digits+='.';continue}
@@ -1894,7 +1901,7 @@ function readFront(bmp,opts){
    const temps=shrinkTemps;
    const cellLen=SHRINK_W*SHRINK_H;
    let chosen=null;
-   for(let count=3;count<=5;count++){
+   for(let count=2;count<=6;count++){ // v239: soldier digit count variable
     // Digit pitch is ~10 canonical px; the underline length alone
     // fixes the digit count. Wider pitch ranges let a 3-digit
     // reading of a 4-digit number win on score (8800 -> 800).
@@ -1963,8 +1970,7 @@ function readFront(bmp,opts){
    }
    if(!chosen)return{digits:'',valid:false,ended:false,score:1,underline:best};
    const val=parseInt(chosen.digits);
-   const valid=chosen.digits.length>=3&&chosen.digits.length<=5&&
-    val>0&&val<=20000&&chosen.score<0.3;
+   const valid=chosen.digits.length>=2&&chosen.digits.length<=6&&val>0&&val<=999999&&chosen.score<0.3; // v239 variable
    return{digits:chosen.digits,valid,ended:true,score:chosen.score,digitScores:chosen.digitScores,underline:best};
   };
   // const readSoldierPattern=(ci)=>matchSoldierCells(ci,false);
@@ -2045,7 +2051,7 @@ function readFront(bmp,opts){
       if(gap<4){x+=gap*0.5-0.5;continue}
       const p=x-0.5,lenC=(p-st)/k;
       const stC=150+(st-bar.x)/k,pC=150+(p-bar.x)/k;
-      if(lenC>=26&&lenC<=78&&stC>=src.stMin&&stC<=src.stMax&&pC<=src.pMax){
+      if(lenC>=18&&lenC<=90&&stC>=src.stMin&&stC<=src.stMax&&pC<=src.pMax){
        let nxt=0,n=0;for(let xx=st;xx<=p;xx+=0.5){n++;if(grayAt(xx,y+k)>95)nxt++}
        let above=0;for(let yy=y-12*k;yy<y-k;yy+=k)for(let xx=st;xx<=p;xx+=0.5)if(grayAt(xx,yy)>140)above++;
        if(nxt<n*(src.nxtRatio??0.35)&&above>(p-st)*1.2){
@@ -2061,7 +2067,7 @@ function readFront(bmp,opts){
    const[uy,ux0,ux1,dyC,stC,pC]=best,len=ux1-ux0;
    const temps=shrinkTemps,cellLen=SHRINK_W*SHRINK_H;
    let chosen=null;
-   for(let count=3;count<=5;count++){
+   for(let count=2;count<=6;count++){ // v239: soldier digit count variable
     const pitch=len/count,pitchC=pitch/k;
     if(pitchC<8.8||pitchC>11.8)continue; // same digit-count guard as canonical (v222)
     const coff=src.cellOff??1;
@@ -2105,7 +2111,7 @@ function readFront(bmp,opts){
    }
    if(!chosen)return null;
    const val=parseInt(chosen.digits);
-   const valid=chosen.digits.length>=3&&chosen.digits.length<=5&&val>0&&val<=20000&&chosen.score<0.3;
+   const valid=chosen.digits.length>=2&&chosen.digits.length<=6&&val>0&&val<=999999&&chosen.score<0.3; // v239 variable
    return{digits:chosen.digits,valid,ended:true,score:chosen.score,digitScores:chosen.digitScores,
     underline:[Math.round(dyC),Math.round(stC),Math.round(pC)],source:'phone-relative'};
   };
@@ -2294,7 +2300,7 @@ function readFront(bmp,opts){
   for(const pitchScale of[0.92,0.96,1,1.04,1.08])
   for(const rightOff of[-4,-2,0,2,4]){
   const symPitch2=symPitch*pitchScale,rightX2=rightX+rightOff*label.k;
-  for(let nd=5;nd<=8;nd++){
+  for(let nd=4;nd<=8;nd++){
    const symbols=nd+Math.floor((nd-1)/3);
    let digits='',scoreSum=0,ok=true;
    for(let i=0;i<symbols;i++){
@@ -2319,7 +2325,7 @@ function readFront(bmp,opts){
   const rel=readPanelRowRelative(4); // 総攻撃力 row
   if(rel)window.__panelRelativeDebug=rel.digits+'/'+rel.score.toFixed(3)
    +' canon='+(bestAttack?bestAttack.digits+'/'+bestAttack.score.toFixed(3):'none');
-  if(rel&&rel.digits.length>=5&&rel.score<0.20
+  if(rel&&rel.digits.length>=4&&rel.score<0.20
    &&(!bestAttack||bestAttack.score>ac.scoreMax))
    bestAttack={...rel,posx:490,posy:175,th:130};
  }
@@ -2333,9 +2339,9 @@ function readFront(bmp,opts){
   for(const posy of range(bestAttack.posy-74,bestAttack.posy-62,2))
    for(const th of[120,140,160,180]){
     const r=readRow(posx,posy,th,true,48,true);
-    if(r&&/^\d{1,2}(\.\d)?$/.test(r.digits)){
+    if(r&&/^\d{1,3}(\.\d)?$/.test(r.digits)){
      const v=parseFloat(r.digits);
-     if(v>0&&v<=40&&(v*2)%1===0&&(!bestCost||r.score<bestCost.score))bestCost={...r,value:v,posx,posy,th};
+     if(v>0&&v<=100&&(v*2)%1===0&&(!bestCost||r.score<bestCost.score))bestCost={...r,value:v,posx,posy,th};
     }
    }
  const unitCost=(bestCost&&bestCost.score<=0.20)?bestCost.value:null;
@@ -2346,10 +2352,10 @@ function readFront(bmp,opts){
  for(const posx of range(bestAttack.posx-8,bestAttack.posx+8,2))
   for(const posy of range(bestAttack.posy-44,bestAttack.posy-24,2))
    for(const th of[120,140,160,180]){
-    const r=readRow(posx,posy,th,true,60,true,7);
-    if(r&&/^\d{2}\.\d{3}$|^\d{4,6}$/.test(r.digits)){
+    const r=readRow(posx,posy,th,true,72,true,8);
+    if(r&&/^\d{1,3}\.\d{3}$|^\d{3,7}$/.test(r.digits)){
      const v=parseInt(r.digits.replace('.',''));
-     if(v>=4000&&v<=80000&&(!bestUnitSoldiers||r.score<bestUnitSoldiers.score))
+     if(v>=1000&&v<=999999&&(!bestUnitSoldiers||r.score<bestUnitSoldiers.score))
       bestUnitSoldiers={...r,value:v,posx,posy,th};
     }
    }
@@ -2575,10 +2581,10 @@ function readFront(bmp,opts){
    (window.__costDetail=window.__costDetail||[]).push({digits:c.digits,score:c.score,matchRate:c.matchRate,ox:c.ox,oy:c.oy});
    cardStrings[ci][0]=c.valid?String(c.value):null;
    cardCosts.push(c.valid?c.value:null);
-   const hpw=searchCoords().hp;const hp=readDigitStringCard(cardImages[ci],soldierDigitTemps.concat(patternDigitTemps),hpw[0],hpw[1],hpw[2],hpw[3],'bright',/^\d{1,3}\/\d{1,3}$/,searchCoords().hpShift);
+   const hpw=searchCoords().hp;const hp=readDigitStringCard(cardImages[ci],soldierDigitTemps.concat(patternDigitTemps),hpw[0],hpw[1],hpw[2],hpw[3],'bright',/^\d{1,4}\/\d{1,4}$/,searchCoords().hpShift);
    if(hp&&hp.digits)cardStrings[ci][10]=hp.digits;
    (window.__hpDetail=window.__hpDetail||[]).push(hp);
-   const gw2=searchCoords().gauge;const gauge=readDigitStringCard(cardImages[ci],soldierDigitTemps.concat(patternDigitTemps),gw2[0],gw2[1],gw2[2],gw2[3],'dark',/^\d{2,4}$/,searchCoords().gaugeShift);
+   const gw2=searchCoords().gauge;const gauge=readDigitStringCard(cardImages[ci],soldierDigitTemps.concat(patternDigitTemps),gw2[0],gw2[1],gw2[2],gw2[3],'dark',/^\d{1,5}$/,searchCoords().gaugeShift);
    if(gauge&&gauge.digits)cardStrings[ci][16]=gauge.digits;
    (window.__gaugeDetail=window.__gaugeDetail||[]).push(gauge);
   }
