@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v239</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v241</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -664,13 +664,10 @@ function levelScore(d,nam,spanEnd,reliable,device,blurN=1){
  return Object.entries(levelBest).map(([label,v])=>({label,...v})).sort((a,b)=>a.score-b.score);
 }
 function identify(tile,slot=0,opts={}){
- // v239 (fina 2026-12-31): skill search removed/disabled.
- // No name/level reference matching (narrowNames/fullNameScore/
- // levelScore) is run; every seat is no_match so display and
- // calculation proceed with 0 matched skills, never guessed.
- return{status:'no_match',name:null,level:null,top:[],levelTop:[],
-  levelScore:1,nameScore:1,nameMargin:0,levelMargin:0,pass:null,
-  frame:(tile&&tile.frame)||null,skillSearchOff:true};
+ // v240 (fina 2026-12-31): skill identification restored. v239
+ // removed it by misreading "skill judgement excluded" (from the
+ // digit-count audit) as an instruction to disable skill search.
+ // Digit-count variable changes from v239 are kept.
   // Individual seat processing (fina 2026-12-30): the learned pass
   // from previous seats (same device) is tried first for THIS seat;
   // a seat that cannot be read is retried alone with wider passes,
@@ -1840,6 +1837,11 @@ function readFront(bmp,opts){
   const binaryTemps=soldierDigitTemps.concat(patternDigitTemps);
   const shrinkTemps=window.__shrinkDigitTemps||
    (window.__shrinkDigitTemps=binaryTemps.map(({d,q})=>({d,q:shrinkGrid(q,10,14)})));
+  // v241 (fina 2026-12-31): black-invert soldier crop, exact 2x
+  // nearest enlargement, read at 20x28 (2x of 10x14 templates,
+  // divisible scale, no fractional overflow). Test pass.
+  const black2xTemps=binaryTemps.map(({d,q})=>{const o=new Uint8Array(20*28);
+   for(let y=0;y<28;y++)for(let x=0;x<20;x++)o[y*20+x]=q[(y>>1)*10+(x>>1)];return{d,q:o}});
   // Troop-crop soldier match (fina 2026-12-30): the soldier number
   // sits best inside the troop crop, so match troop and soldiers
   // from the SAME image; the soldier-only crop may be inappropriate.
@@ -1929,6 +1931,23 @@ function readFront(bmp,opts){
       for(let xx=0;xx<CELL_W;xx++)for(let yy=0;yy<CELL_H;yy++)
        if(cell[yy*CELL_W+xx]>0.5){inkMin=Math.min(inkMin,xx);inkMax=Math.max(inkMax,xx)}
       const q=shrinkGrid(cell);
+      if(src.black2x){
+       const q2=new Uint8Array(20*28);
+       for(let yy=0;yy<28;yy++)for(let xx=0;xx<20;xx++){
+        const gx=Math.floor(startX+xoff+(c+(xx+0.5)/20)*pitch);
+        const gy=uy-14+yoff+Math.floor((yy+0.5)*13/28);
+        const ii=((by0+gy)*cimg.w+(bx0+gx))*4;
+        const g=(gx>=0&&gx<src.width&&gy>=0&&by0+gy<cimg.h&&ii>=0&&ii+2<cimg.data.length)
+         ?0.299*cimg.data[ii]+0.587*cimg.data[ii+1]+0.114*cimg.data[ii+2]:0;
+        q2[yy*20+xx]=g>130?1:0; // white digit -> black ink after invert
+       }
+       let bs=1,bd=null,s1=1;
+       for(const{d,q:tq}of black2xTemps){let sum=0;for(let kk=0;kk<560;kk++)sum+=Math.abs(q2[kk]-tq[kk]);
+        const sc=sum/560;if(sc<bs){bs=sc;bd=d[0]} if(d[0]==='1'&&sc<s1)s1=sc;}
+       let fMin=99,fMax=-1;
+       for(let xx=0;xx<20;xx++)for(let yy=0;yy<28;yy++)if(q2[yy*20+xx]){fMin=Math.min(fMin,xx);fMax=Math.max(fMax,xx)}
+       const dig=(fMax>=0&&fMax-fMin+1<=10)?'1':bd,ds=dig==='1'?s1:bs;
+       sdigits+=dig;scoreSum+=ds;dscores.push(ds);continue}
       if(inkMax>=0&&inkMax-inkMin+1<=5){
        if(src.phoneGrayScore){
         // Narrow ink is not proof of 1 (fina phone 2026-12-31:
@@ -2093,6 +2112,20 @@ function readFront(bmp,opts){
       for(const{d,q:tq}of temps){let sum=0;for(let kk=0;kk<cellLen;kk++)sum+=Math.abs(q[kk]-tq[kk]);
        const sc=sum/cellLen;if(sc<bs){bs=sc;bd=d[0]} if(d[0]==='1'&&sc<s1)s1=sc;}
       if(feature){const fd=featureDigit(cell);sdigits+=fd.d;scoreSum+=fd.score;dscores.push(fd.score);continue}
+      if(src.black2x){
+       const q2=new Uint8Array(20*28);
+       for(let yy=0;yy<28;yy++)for(let xx=0;xx<20;xx++){
+        const gx=ux0+(xoff*k)+(c+(xx+0.5)/20)*pitch;
+        const gy=uy-gap*k+(yoff*k)+((yy+0.5)*hgt/28)*k;
+        q2[yy*20+xx]=grayAt(gx,gy)>130?1:0;
+       }
+       let bs2=1,bd2=null,s12=1;
+       for(const{d,q:tq}of black2xTemps){let sum=0;for(let kk=0;kk<560;kk++)sum+=Math.abs(q2[kk]-tq[kk]);
+        const sc=sum/560;if(sc<bs2){bs2=sc;bd2=d[0]} if(d[0]==='1'&&sc<s12)s12=sc;}
+       let fMin=99,fMax=-1;
+       for(let xx=0;xx<20;xx++)for(let yy=0;yy<28;yy++)if(q2[yy*20+xx]){fMin=Math.min(fMin,xx);fMax=Math.max(fMax,xx)}
+       const dig=(fMax>=0&&fMax-fMin+1<=10)?'1':bd2,ds=dig==='1'?s12:bs2;
+       sdigits+=dig;scoreSum+=ds;dscores.push(ds);continue}
       if(inkMax>=0&&inkMax-inkMin+1<=5){
        // Same narrow-ink rule as canonical phone pass (v226):
        // faint-ink width, not template score (8100->1100 vs
@@ -2145,7 +2178,15 @@ function readFront(bmp,opts){
    const learnRef=soldierLearnRef();
    if(learnRef)src={...src,canon:learnRef.canon,canonStart:learnRef.canonStart};
    const cand=matchSoldierCells(ci,true,src);
-   cand.source='card-narrow';
+   const cand2=matchSoldierCells(ci,true,{...src,black2x:true});
+   if(cand2&&cand2.valid&&cand&&cand.valid&&cand2.digits.length===cand.digits.length){
+    let digs='';const dsc=[];
+    for(let i=0;i<cand.digits.length;i++){
+     const a=cand.digitScores?cand.digitScores[i]:cand.score,b=cand2.digitScores?cand2.digitScores[i]:cand2.score;
+     if(b<a){digs+=cand2.digits[i];dsc.push(b)}else{digs+=cand.digits[i];dsc.push(a)}}
+    cand.diff=(cand2.digits!==cand.digits)?cand.digits+':'+cand.score.toFixed(3)+'/black2x '+cand2.digits+':'+cand2.score.toFixed(3):null;
+    cand.digits=digs;cand.digitScores=dsc;cand.source='card-narrow+black2x';
+   }else cand.source='card-narrow';
    return storeSoldierLearn(ci,cand,learnRef);
   };
   const readSoldierPhone=(ci)=>{
@@ -2171,6 +2212,8 @@ function readFront(bmp,opts){
    const passNP=matchSoldierOriginal(ci,{...src,inkTh:170},src.relH,src.relGap,false); // v238 negaposi black-ink pass
    if(passNP&&passNP.valid)passNP.source='phone-negaposi';
    const passFeat=matchSoldierOriginal(ci,{...src,inkTh:170},src.relH,src.relGap,false,true);
+   const passNP2=matchSoldierOriginal(ci,{...src,black2x:true},src.relH,src.relGap,false); // v241 black 2x
+   if(passNP2&&passNP2.valid)passNP2.source='phone-black2x';
    if(passFeat&&passFeat.valid)passFeat.source='phone-feature';
    // Canonical-card candidate (fina 2026-12-30): on a 1170px phone
    // image the relative underline search found nothing on 3 cards
@@ -2182,7 +2225,7 @@ function readFront(bmp,opts){
    const canonBin=matchSoldierCells(ci,true,{...SEARCH_COORDS.pc.soldier,dyMin:460,dyMax:495,phoneGrayScore:true,binaryCell:true});
    if(canon&&canon.valid)canon.source='phone-canon';
    if(canonBin&&canonBin.valid)canonBin.source='phone-canon-bin';
-   const passes=[passA,passB,passNP,passFeat,canon,canonBin].filter(p=>p&&p.valid);
+   const passes=[passA,passB,passNP,passFeat,passNP2,canon,canonBin].filter(p=>p&&p.valid);
    if(!passes.length)return storeLearn({digits:'',valid:false,ended:false,score:1,
     underline:(passA&&passA.underline)||(passB&&passB.underline)||null,
     source:'phone-relative',
@@ -2204,7 +2247,7 @@ function readFront(bmp,opts){
    const base=fam[0];
    // Digit-level evidence: relative passes pooled into one family
    // (best digit score per digit value), canonical as the other.
-   const relPasses=[passA,passB,passFeat].filter(p=>p&&p.valid&&p.digits.length===winLen);
+   const relPasses=[passA,passB,passFeat,passNP2].filter(p=>p&&p.valid&&p.digits.length===winLen);
    const canonPass=[canon,canonBin].filter(p=>p&&p.valid&&p.digits.length===winLen);
    let digits='';const digitScores=[];
    for(let i=0;i<winLen;i++){
