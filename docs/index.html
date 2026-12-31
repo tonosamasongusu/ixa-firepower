@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v242</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v243</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -1259,28 +1259,29 @@ function extractCardImages(img,origins){
 }
 function readGrades(cardImages,startCi){
  if(!window.__gradeDetail)window.__gradeDetail=[];
- const gc=searchCoords().grade;const seats=cardImages.map(()=>gc.positions);
+ const gc=searchCoords().grade;
  const out=[];let cardIndex=0;
- for(const seat of seats){const img=cardImages[cardIndex++];
+ // Per-card grade segmentation (fina 2026-12-31): the grade block
+ // of ONE card is cut out into own memory first, then its four
+ // cells are judged inside that crop only. No common all-card
+ // processing, no saturated-max offset search (it chased card art:
+ // Fuma A green 21->26, Takeda SS red 72->51 at the +-2 boundary).
+ // Cell position is canonical inside the card; art colour entering
+ // the cell is separated by the multicolour pattern below, not by
+ // moving the cell.
+ for(const cardImg of cardImages){cardIndex++;
+  const bx0=230,by0=255,bw=140,bh=95;
+  const data=new Uint8ClampedArray(bw*bh*4);
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){
+   const sx=bx0+x,sy=by0+y;if(sx<0||sy<0||sx>=cardImg.w||sy>=cardImg.h)continue;
+   const si=(sy*cardImg.w+sx)*4,di=(y*bw+x)*4;
+   data[di]=cardImg.data[si];data[di+1]=cardImg.data[si+1];data[di+2]=cardImg.data[si+2];data[di+3]=255;
+  }
+  const img={data,w:bw,h:bh};
+  const seat=gc.positions.map(([x,y])=>[x-bx0,y-by0]);
   const grades=[];const detail=[];
   for(const[gx0,gy0]of seat){
-   // One grade cell at a time: search small offsets only (+-2).
-   // Wider sat-max search always hit the +-10 boundary on the PC
-   // front: it chases saturated card art, and the lower row (bow /
-   // cannon, gy310) was pulled up 10px into the upper row, picking
-   // up green pixels and reading XXX (fina 2026-12-30). The letter
-   // position is canonical inside the one-card image; +-2 is only
-   // alignment tolerance.
-   let gx=gx0,gy=gy0,bestSat=-1;
-   for(let oy=-gc.offset;oy<=gc.offset;oy+=2)for(let ox=-gc.offset;ox<=gc.offset;ox+=2){
-    let sat=0;
-    for(let y=0;y<33;y++)for(let x=0;x<48;x++){
-     const px=Math.round(gx0+ox+x),py=Math.round(gy0+oy+y);if(px<0||py<0||px>=img.w||py>=img.h)continue;
-     const i=(py*img.w+px)*4,r=img.data[i],g=img.data[i+1],b=img.data[i+2];
-     if(Math.max(r,g,b)-Math.min(r,g,b)>80&&Math.max(r,g,b)>100)sat++;
-    }
-    if(sat>bestSat){bestSat=sat;gx=gx0+ox;gy=gy0+oy}
-   }
+   const gx=gx0,gy=gy0;
    let green=0,red=0,yellow=0;const colCount=new Array(48).fill(0);
    for(let y=0;y<33;y++)for(let x=0;x<48;x++){
     const px=Math.round(gx+x),py=Math.round(gy+y);if(px<0||py<0||px>=img.w||py>=img.h)continue;
@@ -1295,9 +1296,16 @@ function readGrades(cardImages,startCi){
    const width=maxx>=minx?maxx-minx+1:0;
    let label=null;
    const th=gc.th;
-   if(green>=th.greenX)label=green>=th.greenXXX?'XXX':green>=th.greenXX?'XX':'X'; // 緑の画素数で判定 (閾値はdevice差分)
+   // Multicolour XXX pattern (PC 3333 front measured 2026-12-31,
+   // fixed cell, no offset search): XXX = green>=9, red>=133,
+   // yellow>=95 in all 7 XXX cells; A = red 64-68 (Takeda art 196)
+   // with green up to 21 from card art; SS = yellow>=602 with red
+   // up to 72 from art. Green alone therefore does not make XXX,
+   // and SS does not require red<50. Thresholds scale by device th.
+   if(yellow>=th.yellowSS)label='SS';
+   else if(green>=Math.round(th.greenXXX*0.55)&&red>=th.redSSS*0.48&&yellow>=th.yellowS*0.9)label='XXX';
+   else if(green>=th.greenX&&red>=th.redSSS*0.36)label=green>=th.greenXXX?'XXX':green>=th.greenXX?'XX':'X';
    else if(red>=th.redSSS)label='SSS';
-   else if(yellow>=th.yellowSS&&red<50)label='SS'; // SS参照 (PC実測 SS黄746/592 S黄423/513、phone SS黄597/514 S黄402/368)
    else if(yellow>=th.yellowS&&red<50)label='S';
    else label='A';
    // Phone diff (fina 2026-12-30, cards 2/3 grade shifted): the
@@ -1315,7 +1323,7 @@ function readGrades(cardImages,startCi){
    const go=window.__gradeOrig;
    if(window.__device==='phone'&&go&&go.bars&&go.bars[startCi+cardIndex-1]){
     const bar=go.bars[startCi+cardIndex-1],k=go.k,img2=go.img;
-    const x0=Math.round(bar.x+(gx0-150)*k),y0=Math.round(bar.y+(gy0-518)*k);
+    const x0=Math.round(bar.x+(gx0+bx0-150)*k),y0=Math.round(bar.y+(gy0+by0-518)*k);
     const w2=Math.round(48*k),h2=Math.round(33*k);
     let g2=0,r2=0,y2=0,s2=0;
     for(let yy=y0;yy<y0+h2;yy++)for(let xx=x0;xx<x0+w2;xx++){
