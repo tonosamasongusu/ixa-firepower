@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v243</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v244</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -1282,14 +1282,15 @@ function readGrades(cardImages,startCi){
   const grades=[];const detail=[];
   for(const[gx0,gy0]of seat){
    const gx=gx0,gy=gy0;
-   let green=0,red=0,yellow=0;const colCount=new Array(48).fill(0);
+   let green=0,red=0,yellow=0,satTR=0,greenTR=0,satR=0;const colCount=new Array(48).fill(0);
    for(let y=0;y<33;y++)for(let x=0;x<48;x++){
     const px=Math.round(gx+x),py=Math.round(gy+y);if(px<0||py<0||px>=img.w||py>=img.h)continue;
     const i=(py*img.w+px)*4,r=img.data[i],g=img.data[i+1],b=img.data[i+2];
     const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
     if(mx-mn<=80||mx<=100)continue;
     let hue=0;if(mx!==mn){if(mx===r)hue=((g-b)/(mx-mn)*60+360)%360;else if(mx===g)hue=(b-r)/(mx-mn)*60+120;else hue=(r-g)/(mx-mn)*60+240}
-    if(hue>=70&&hue<180)green++;else if(hue<10||hue>330)red++;else if(hue>=35&&hue<70)yellow++;
+    if(hue>=70&&hue<180){green++;if(x>=26&&y<15)greenTR++}else if(hue<10||hue>330)red++;else if(hue>=35&&hue<70)yellow++;
+    if(x>=26&&y<15)satTR++;if(x>=26)satR++;
     colCount[x]++;
    }
    let minx=999,maxx=-1;for(let x=0;x<48;x++)if(colCount[x]>0){if(x<minx)minx=x;if(x>maxx)maxx=x}
@@ -1308,6 +1309,9 @@ function readGrades(cardImages,startCi){
    else if(red>=th.redSSS)label='SSS';
    else if(yellow>=th.yellowS&&red<50)label='S';
    else label='A';
+   // X vs XXX superscript (see orig branch): non-horse XXX with
+   // 1-5 top-right green is X (one measured X sample, XX unconfirmed).
+   if(window.__device!=='phone'&&label==='XXX'&&detail.length!==1&&greenTR>=1&&greenTR<6)label='X';
    // Phone diff (fina 2026-12-30, cards 2/3 grade shifted): the
    // canonical card is an enlargement of a smaller phone image, so
    // saturated counts sit on the threshold (XXX green 6-9 vs th6 on
@@ -1319,9 +1323,16 @@ function readGrades(cardImages,startCi){
    // SSS red97+sat450+, B red0-6; 8 phone images, 120 cells).
    // X/XX gradation stays with the canonical green count (true X
    // canonical green3, original green overlaps XXX).
+   // Equal-scale per-card extraction (fina 2026-12-31): grade cells
+   // are judged from the ORIGINAL image, cut 1:1 relative to this
+   // card's own gauge bar (integer origin, own memory), for PC too.
+   // The canonical 370x561 card is a nearest-neighbour resample when
+   // k!=1 and must not be the grade source. Phone diff below keeps
+   // its tuned thresholds; PC uses the multicolour pattern on
+   // area-normalised original counts.
    let origLabel=null,origCounts=null;const canonLabel=label;
    const go=window.__gradeOrig;
-   if(window.__device==='phone'&&go&&go.bars&&go.bars[startCi+cardIndex-1]){
+   if(go&&go.bars&&go.bars[startCi+cardIndex-1]){
     const bar=go.bars[startCi+cardIndex-1],k=go.k,img2=go.img;
     const x0=Math.round(bar.x+(gx0+bx0-150)*k),y0=Math.round(bar.y+(gy0+by0-518)*k);
     const w2=Math.round(48*k),h2=Math.round(33*k);
@@ -1334,10 +1345,26 @@ function readGrades(cardImages,startCi){
      s2++;let hue=0;if(mx!==mn){if(mx===r)hue=((g-b)/(mx-mn)*60+360)%360;else if(mx===g)hue=(b-r)/(mx-mn)*60+120;else hue=(r-g)/(mx-mn)*60+240}
      if(hue>=70&&hue<180)g2++;else if(hue<10||hue>330)r2++;else if(hue>=35&&hue<70)y2++;
     }
-    const sc=0.64/(k*k);g2*=sc;r2*=sc;y2*=sc;s2*=sc; // area-normalise to k=0.8 samples
+    const isPhone=window.__device==='phone';
+    const sc=isPhone?0.64/(k*k):1/(k*k);g2*=sc;r2*=sc;y2*=sc;s2*=sc; // area-normalise (phone: to k=0.8 samples, PC: to canonical cell)
     origCounts=[Math.round(g2),Math.round(r2),Math.round(y2),Math.round(s2)];
     const cell=detail.length;
-    if(g2>=3)origLabel='XXX';
+    if(!isPhone){
+     if(y2>=th.yellowSS)origLabel='SS';
+     else if(g2>=Math.round(th.greenXXX*0.55)&&r2>=th.redSSS*0.48&&y2>=th.yellowS*0.9)origLabel='XXX';
+     else if(g2>=th.greenX&&r2>=th.redSSS*0.36)origLabel=g2>=th.greenXXX?'XXX':g2>=th.greenXX?'XX':'X';
+     else if(r2>=th.redSSS)origLabel='SSS';
+     else if(y2>=th.yellowS&&r2<50)origLabel='S';
+     else origLabel='A';
+     // X vs XXX: XXX carries a small xx at the cell top-right
+     // (greenTR=6 in measured XXX cells, horse seat clipped at the
+     // card edge can read 0); the one measured true X read greenTR=4
+     // with art green inflating the whole-cell count to 20. Within
+     // an XXX label, a non-horse seat with 1-5 top-right green is X.
+     // One X sample only; XX has no measured sample (unconfirmed).
+     if(origLabel==='XXX'&&cell!==1&&greenTR>=1&&greenTR<6)origLabel='X';
+     label=origLabel;
+    }else if(g2>=3)origLabel='XXX';
     else if(r2>=90&&y2>=55&&s2>=450)origLabel='SSS';
     else if(r2>=35&&r2<=65)origLabel='A';
     else if(y2>=(cell===0?315:285)&&r2<20)origLabel='SS';
@@ -1352,7 +1379,7 @@ function readGrades(cardImages,startCi){
     if(origLabel==='XXX'&&(label==='X'||label==='XX')&&!(y2>=65&&r2>=15)){/* keep canonical X gradation */}
     else label=origLabel;
    }
-   grades.push(label);detail.push({off:[gx-gx0,gy-gy0],green,red,yellow,width,label,orig:origCounts,origLabel,diff:origLabel&&origLabel!==canonLabel?canonLabel+'->'+label:null});
+   grades.push(label);detail.push({off:[gx-gx0,gy-gy0],green,red,yellow,width,satTR,greenTR,satR,label,orig:origCounts,origLabel,diff:origLabel&&origLabel!==canonLabel?canonLabel+'->'+label:null});
   }
   out.push(grades);(window.__gradeDetail=window.__gradeDetail||[]).push(detail);
  }
@@ -3150,7 +3177,7 @@ function workerSource(){
   "else if(d.kind==='front'){resetStatus();let v;",
   " if(d.convertB){const info=await identifyImageFile(d.file);const bmp0=await createImageBitmap(d.file);",
   "  const cv=new OffscreenCanvas(Math.round(bmp0.width*0.85),Math.round(bmp0.height*0.85));",
-  "  cv.getContext('2d').drawImage(bmp0,0,0,cv.width,cv.height);v=readFront(cv,{fileInfo:info})}",
+  "  const cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;cx.drawImage(bmp0,0,0,cv.width,cv.height);v=readFront(cv,{fileInfo:info})}",
   " else{const bmp=await loadImage(d.file);v=readFront(bmp)}",
   " if(d.preRead){out={summary:{unit_attack:v.unit_attack,card_costs:v.card_costs,soldiers:v.soldiers,grades:v.grades,troopCards:v.troopCards}}}",
   " else{const cardImages=(window.__cardImages||[]).map(c=>({w:c.w,h:c.h,data:new Uint8ClampedArray(c.data)}));",
