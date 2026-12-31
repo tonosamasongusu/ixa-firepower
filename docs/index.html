@@ -13,7 +13,7 @@ button{width:100%;margin-top:16px;padding:16px;border:0;border-radius:14px;backg
 td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}.muted{color:var(--muted)}.ok{color:var(--ok)}
 @media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.power{font-size:34px}}
 </style></head><body><main>
-<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v241</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
+<h1>IXA 戦闘力 <span class="muted" style="font-size:13px">v242</span></h1><div class="sub">LLM無し。表と裏の画像を貼ってください。識別・参照・計算はこの端末内だけです。</div>
 <div class="grid">
 <section class="card"><strong>表面の画像を貼ってください</strong>
 <label class="drop"><span>タップして選択</span><span class="muted">部隊画面・表</span><img id="frontPreview" hidden><input id="front" type="file" accept="image/*"></label></section>
@@ -94,8 +94,35 @@ const FILE_INFO_BY_BMP=new WeakMap();
 async function loadImage(file){const info=await identifyImageFile(file);const bmp=await createImageBitmap(file);
  try{FILE_INFO_BY_BMP.set(bmp,info)}catch(e){} return bmp}
 function fileInfoOf(bmp,explicit){return explicit||FILE_INFO_BY_BMP.get(bmp)||window.__lastFileInfo||null}
-function canvasOf(bmp,scale=1){const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0,c.width,c.height);return c}
+function canvasOf(bmp,scale=1){const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(bmp,0,0,c.width,c.height);return c}
 function pixels(canvas){const x=canvas.getContext('2d',{willReadFrequently:true});const d=x.getImageData(0,0,canvas.width,canvas.height).data;return{data:new Uint8ClampedArray(d),w:canvas.width,h:canvas.height}} // copy into own memory (fina 2026-12-30): image processing runs on own typed arrays, not canvas backing store
+// Equal-scale crop (fina 2026-12-31): card/panel crops are copied
+// pixel-for-pixel from the original image in own memory, never
+// through a whole-image canvas conversion. Browser drawImage
+// smoothing at fractional offsets shifted far cards (grade/cost
+// errors grew with distance from the leader card). At k=1 this is
+// an exact 1:1 copy; at k!=1 each canonical pixel takes the single
+// nearest original pixel (no interpolation/smoothing), so saturated
+// grade counts and digit ink are original values, not blends.
+function equalScaleImg(orig,W,H,placements){
+ const data=new Uint8ClampedArray(W*H*4);
+ for(const pl of placements){
+  const {dx,dy,dw,dh,sx,sy,k}=pl;
+  for(let y=0;y<dh;y++){
+   const yy=dy+y;if(yy<0||yy>=H)continue;
+   const srcY=Math.round(sy+(y+0.5)*k-0.5);
+   if(srcY<0||srcY>=orig.h)continue;
+   for(let x=0;x<dw;x++){
+    const xx=dx+x;if(xx<0||xx>=W)continue;
+    const srcX=Math.round(sx+(x+0.5)*k-0.5);
+    if(srcX<0||srcX>=orig.w)continue;
+    const si=(srcY*orig.w+srcX)*4,di=(yy*W+xx)*4;
+    data[di]=orig.data[si];data[di+1]=orig.data[si+1];data[di+2]=orig.data[si+2];data[di+3]=255;
+   }
+  }
+ }
+ return{data,w:W,h:H};
+}
 function orangeBars(img){
  const {data,w,h}=img,mask=new Uint8Array(w*h);
  for(let i=0,p=0;i<data.length;i+=4,p++){
@@ -1532,20 +1559,20 @@ function readUnitAttack(bmp,fileInfo){
  try{
   const raw=canvasOf(bmp),origImg=pixels(raw),bars=anchorBars(origImg,fileInfoOf(bmp,fileInfo)); // label block first
   const dev=detectDevice(bmp,bars,fileInfo);
-  const canvas=document.createElement('canvas');
+  let attackImg;
   if(bars.length>=4){
    const top=bars.reduce((p,q)=>q.y<p.y?q:p,bars[0]),k=median(bars.map(b=>b.w))/198;
-   const whole=[890-top.x/k,533-top.y/k,bmp.width/k,bmp.height/k];
-   canvas.width=Math.max(1111,Math.ceil(whole[0]+whole[2]));
-   canvas.height=Math.max(1191,Math.ceil(whole[1]+whole[3]));
-   canvas.getContext('2d').drawImage(bmp,whole[0],whole[1],whole[2],whole[3]);
+   const dx=Math.round(890-top.x/k),dy=Math.round(533-top.y/k);
+   const dw=Math.round(bmp.width/k),dh=Math.round(bmp.height/k);
+   attackImg=equalScaleImg(origImg,Math.max(1111,dx+dw),Math.max(1191,dy+dh),
+    [{dx,dy,dw,dh,sx:0,sy:0,k}]);
   }else{
-   const sc=1111/bmp.width;
-   canvas.width=1111;canvas.height=Math.max(1191,Math.ceil(bmp.height*sc));
-   canvas.getContext('2d').drawImage(bmp,0,0,1111,bmp.height*sc);
+   const sc=1111/bmp.width,k=1/sc;
+   attackImg=equalScaleImg(origImg,1111,Math.max(1191,Math.ceil(bmp.height*sc)),
+    [{dx:0,dy:0,dw:1111,dh:Math.round(bmp.height*sc),sx:0,sy:0,k}]);
   }
   const ac=SEARCH_COORDS[dev.device].attack;
-  const{best}=searchUnitAttack(pixels(canvas),ac,digitTempsAll());
+  const{best}=searchUnitAttack(attackImg,ac,digitTempsAll());
   if(!best||best.score>ac.scoreMax)return null;
   return{...best,device:dev.device};
  }catch(e){return null}
@@ -1614,31 +1641,30 @@ function readFront(bmp,opts){
  // One scale factor for both axes, margins kept as they are, and the
  // canvas grows past 1111x1191 when the uniformly scaled image or a
  // card placement needs the room (no squash, no clipping to frame).
- const canvas=document.createElement('canvas');
+ // Equal-scale crop (fina 2026-12-31): no whole-image conversion.
+ // The panel and each card are copied pixel-for-pixel from the
+ // original image (integer placement, own memory); far cards no
+ // longer accumulate whole-image resampling shift.
+ let img;
  if(bars.length>=4){
   const top=bars.reduce((a,b)=>b.y<a.y?b:a,bars[0]),k=median(bars.map(b=>b.w))/198;
   const sorted=[...bars].sort((a,b)=>a.y-b.y);
   const ordered=[sorted[0],...sorted.slice(1).sort((a,b)=>a.x-b.x)];
-  const whole=[890-top.x/k,533-top.y/k,bmp.width/k,bmp.height/k];
+  const dx=Math.round(890-top.x/k),dy=Math.round(533-top.y/k);
+  const dw=Math.round(bmp.width/k),dh=Math.round(bmp.height/k);
   const cards=ordered.map(bar=>[Math.round(890+(bar.x-top.x)/k-150),Math.round(533+(bar.y-top.y)/k-518),bar]);
-  canvas.width=Math.max(1111,Math.ceil(whole[0]+whole[2]),...cards.map(c=>c[0]+370));
-  canvas.height=Math.max(1191,Math.ceil(whole[1]+whole[3]),...cards.map(c=>c[1]+561));
-  const ctx=canvas.getContext('2d');
-  ctx.drawImage(bmp,whole[0],whole[1],whole[2],whole[3]);
-  // Per-card processing (fina): crop each card from the ORIGINAL image and
-  // scale that card alone to canonical size, instead of reading all four
-  // from one whole-image resample. Smaller image per card, less scaling
-  // loss, and row-wise vertical compression is absorbed per card.
-  for(const[ox,oy,bar]of cards){
-   ctx.drawImage(bmp,bar.x-150*k,bar.y-518*k,370*k,561*k,ox,oy,370,561);
-  }
+  const W=Math.max(1111,dx+dw,...cards.map(c=>c[0]+370));
+  const H=Math.max(1191,dy+dh,...cards.map(c=>c[1]+561));
+  img=equalScaleImg(origImg,W,H,[
+   {dx,dy,dw,dh,sx:0,sy:0,k},
+   ...cards.map(([ox,oy,bar])=>({dx:ox,dy:oy,dw:370,dh:561,
+    sx:Math.round(bar.x-150*k),sy:Math.round(bar.y-518*k),k}))
+  ]);
  }else{
-  // No gauge anchor: scale by width alone, same factor vertically.
-  const s=1111/bmp.width;
-  canvas.width=1111;canvas.height=Math.max(1191,Math.ceil(bmp.height*s));
-  canvas.getContext('2d').drawImage(bmp,0,0,1111,bmp.height*s);
+  const s=1111/bmp.width,k=1/s;
+  img=equalScaleImg(origImg,1111,Math.max(1191,Math.ceil(bmp.height*s)),
+   [{dx:0,dy:0,dw:1111,dh:Math.round(bmp.height*s),sx:0,sy:0,k}]);
  }
- const img=pixels(canvas);
  // Split into 4 cards first (fina): each card origin from its gauge bar,
  // then read blocks inside that card. Whole-image fixed coordinates fail
  // when one row shifts (phone screenshot bottom row ~18px higher).
